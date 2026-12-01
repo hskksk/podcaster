@@ -7,11 +7,12 @@
       "skillPath": "skills/how-to-survey/SKILL.md",
       "computedHash": "275b622bf7be86795f90c407643829f78c3ca38e4685bb1f01e1e7a9cc30254a"
     },
-    "japanese-writing": {
+    "japanese-prose": {
       "source": "hskksk/agent-skills",
+      "commit": "dab5a50990665c87fba9d0d76a9b9132ec2a6918",
       "sourceType": "github",
-      "skillPath": "skills/japanese-writing/SKILL.md",
-      "computedHash": "e4e57b570b6b51d874d24897081d1f94c8488c959f32fac496621c6cda900ac6"
+      "skillPath": "skills/japanese-prose/SKILL.md",
+      "computedHash": "f3d670e866fb88d598638d4da04903536439864de828750d1030e5570a32c89f"
     },
     "skill-orchestration": {
       "source": "hskksk/agent-skills",
