@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { vercelBranchUrlSlug, vercelPreviewBranchUrl } from "./knowledge-ref.ts";
+import { isNotePreviewRef, vercelBranchUrlSlug, vercelPreviewBranchUrl } from "./knowledge-ref.ts";
 
 const PROJECT = "podcaster";
 const SCOPE = "hskksk-6496s-projects";
@@ -10,6 +10,14 @@ function previewUrl(podcasterGitBranch: string): string {
 }
 
 // Expected values below were checked against live Vercel deployments (2026-11).
+test("note preview ref is the note branch or a branch under it", () => {
+  assert.equal(isNotePreviewRef("note"), true);
+  assert.equal(isNotePreviewRef("note/20260708-220547"), true);
+  assert.equal(isNotePreviewRef("main"), false);
+  assert.equal(isNotePreviewRef("notebook"), false);
+  assert.equal(isNotePreviewRef(undefined), false);
+});
+
 test("slug replaces slashes and drops underscores", () => {
   assert.equal(vercelBranchUrlSlug("feature/foo"), "feature-foo");
   assert.equal(vercelBranchUrlSlug("npm_and_yarn/foo"), "npmandyarn-foo");

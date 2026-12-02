@@ -36,6 +36,12 @@ export function vercelGitCommitRef(): string | undefined {
   return ref || undefined;
 }
 
+/** note 向けの原稿を `/note` に出してよい knowledges の ref か。 */
+export function isNotePreviewRef(ref: string | undefined): boolean {
+  if (!ref) return false;
+  return ref === "note" || ref.startsWith("note/");
+}
+
 /** Maps `knowledges-preview/foo/bar` → knowledges ref `foo/bar`. */
 export function knowledgeRefFromPreviewBranch(gitRef: string): string | null {
   if (!gitRef.startsWith(KNOWLEDGES_PREVIEW_BRANCH_PREFIX)) return null;

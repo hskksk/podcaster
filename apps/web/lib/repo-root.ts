@@ -6,6 +6,7 @@ export {
   aiPodcastDir,
   notesDir,
   jukenDir,
+  blogDir,
   historyMapGeoPath,
   historyMapRenderPath,
   historyMapTopologyPath,

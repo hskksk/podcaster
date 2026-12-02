@@ -23,6 +23,14 @@ export function articleHref(slug: string): string {
   return `/podcast/articles/${encodeURIComponent(slug)}`;
 }
 
+export function blogHref(slug: string): string {
+  return `/blog/${encodeURIComponent(slug)}`;
+}
+
+export function noteHref(slug: string): string {
+  return `/note/${encodeURIComponent(slug)}`;
+}
+
 export function webClipHref(slug: string): string {
   return `/podcast/web-clips/${encodeURIComponent(slug)}`;
 }
