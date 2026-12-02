@@ -11,6 +11,7 @@ export const AI_PODCAST_REL = "content/ai-podcast";
 export const LEGACY_DOCS_REL = "content/docs";
 export const NOTES_REL = "notes";
 export const LEGACY_CLIPS_REL = "content/web-clips";
+export const BLOG_REL = "content/blog";
 export const JUKEN_REL = "content/juken";
 export const LEGACY_JUKEN_REL = "chugaku-juken";
 
@@ -62,6 +63,10 @@ export function notesDir(): string {
 
 export function jukenDir(): string {
   return path.join(getContentRoot(), JUKEN_REL);
+}
+
+export function blogDir(): string {
+  return path.join(getContentRoot(), BLOG_REL);
 }
 
 /** Map geometry for `/juken/history-map` (ship with podcaster, not knowledges). */
