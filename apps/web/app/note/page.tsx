@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SiteShell } from "../../components/SiteShell";
 import { loadNotePosts } from "../../lib/site/blog";
 import { feedUrl, loadSiteConfig } from "../../lib/site/config";
+import { noteHref } from "../../lib/site/sanitize-content";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -21,7 +22,7 @@ export default function NoteIndexPage() {
         <ul className="space-y-4">
           {posts.map((post) => (
             <li key={post.slug}>
-              <Link href={`/note/${post.slug}`} className="text-lg text-fg no-underline hover:underline">
+              <Link href={noteHref(post.slug)} className="text-lg text-fg no-underline hover:underline">
                 {post.title}
               </Link>
             </li>

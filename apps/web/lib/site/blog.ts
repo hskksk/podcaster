@@ -10,7 +10,7 @@ import {
   vercelGitCommitRef,
 } from "../../../../scripts/lib/knowledge-ref";
 import { blogDir, getMonorepoRoot } from "../repo-root";
-import { sanitizePublicText } from "./sanitize-content";
+import { sanitizePublicSlug, sanitizePublicText } from "./sanitize-content";
 
 export type BlogPost = {
   slug: string;
@@ -52,9 +52,9 @@ function posts(flag: "site" | "note"): BlogPost[] {
       const date = source.match(/^publishedAt:\s*(.+)$/m)?.[1]?.trim().slice(0, 10) ?? "";
       return [
         {
-          slug: entry.name,
+          slug: sanitizePublicSlug(entry.name, entry.name),
           title: sanitizePublicText(titleLine.replace(/^["']|["']$/g, "")),
-          date,
+          date: sanitizePublicText(date),
           source,
           dir: path.join(root, entry.name),
         },

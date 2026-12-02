@@ -7,6 +7,7 @@ import { SiteShell } from "../../../components/SiteShell";
 import { prepareMarkdoc } from "../../../lib/markdoc";
 import { loadNotePaste, loadNotePost, loadNotePosts } from "../../../lib/site/blog";
 import { feedUrl, loadSiteConfig } from "../../../lib/site/config";
+import { sanitizePublicText } from "../../../lib/site/sanitize-content";
 import { mdocBodyForRender } from "../../../lib/site/strip-duplicate-title";
 
 export const dynamic = "force-static";
@@ -39,13 +40,16 @@ export default async function NotePostPage({ params }: { params: Promise<Params>
           ← note
         </Link>
       </p>
-      <h1 className="mb-8 font-serif text-3xl text-fg">{paste?.title || post.title}</h1>
+      <h1 className="mb-8 font-serif text-3xl text-fg">{sanitizePublicText(paste?.title || post.title)}</h1>
       {paste ? (
         <NoteCopyPanel
-          title={paste.title}
-          hashtagText={paste.hashtagText}
+          title={sanitizePublicText(paste.title)}
+          hashtagText={sanitizePublicText(paste.hashtagText)}
           markdown={paste.markdown}
-          omissions={paste.omissions}
+          omissions={paste.omissions.map((item) => ({
+            kind: sanitizePublicText(item.kind),
+            label: sanitizePublicText(item.label),
+          }))}
           urlHint={paste.urlHint}
         />
       ) : null}
