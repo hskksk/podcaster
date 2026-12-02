@@ -9,10 +9,13 @@ function CopyButton(props: { label: string; text: string }) {
       type="button"
       className="rounded-md border border-border px-3 py-1.5 text-sm text-fg"
       onClick={() => {
-        void navigator.clipboard.writeText(props.text).then(() => {
-          setDone(true);
-          window.setTimeout(() => setDone(false), 1500);
-        });
+        void navigator.clipboard.writeText(props.text).then(
+          () => {
+            setDone(true);
+            window.setTimeout(() => setDone(false), 1500);
+          },
+          () => undefined,
+        );
       }}
     >
       {done ? "コピーしました" : props.label}
