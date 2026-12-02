@@ -3,7 +3,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { parseFrontmatter } from "../../../../scripts/lib/mdoc";
-import { LEGACY_CLIPS_REL, notesDir } from "../repo-root";
+import { includeKnowledgeNotes, LEGACY_CLIPS_REL, notesDir } from "../repo-root";
 import { publicWebClipFromMdocSource } from "./mdoc-public";
 
 export type PublicWebClip = {
@@ -34,6 +34,10 @@ let publicWebClipsCache: PublicWebClip[] | undefined;
 
 export function loadPublicWebClips(): PublicWebClip[] {
   if (publicWebClipsCache) return publicWebClipsCache;
+  if (!includeKnowledgeNotes()) {
+    publicWebClipsCache = [];
+    return publicWebClipsCache;
+  }
   const root = webClipsDir();
   if (!fs.existsSync(root)) {
     console.warn(`[site] notes missing at ${root} (cwd=${process.cwd()})`);

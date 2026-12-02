@@ -1,4 +1,5 @@
 import { BookOpen, Headphones, Scissors } from "lucide-react";
+import { includeKnowledgeNotes } from "../lib/repo-root";
 
 export function CollectionIntro() {
   return (
@@ -25,17 +26,19 @@ export function CollectionIntro() {
           </div>
         </div>
       </div>
-      <div className="rounded-[var(--radius-card)] border border-dashed border-border bg-muted/40 p-5 sm:col-span-2">
-        <div className="flex items-start gap-3">
-          <Scissors className="mt-0.5 size-5 shrink-0 text-muted-fg" strokeWidth={1.75} />
-          <div>
-            <h3 className="font-medium text-fg">Web Clips</h3>
-            <p className="mt-1 text-sm leading-relaxed text-muted-fg">
-              外部記事の要約（要ログイン）。メインの wiki とは別コレクションです。
-            </p>
+      {includeKnowledgeNotes() ? (
+        <div className="rounded-[var(--radius-card)] border border-dashed border-border bg-muted/40 p-5 sm:col-span-2">
+          <div className="flex items-start gap-3">
+            <Scissors className="mt-0.5 size-5 shrink-0 text-muted-fg" strokeWidth={1.75} />
+            <div>
+              <h3 className="font-medium text-fg">Web Clips</h3>
+              <p className="mt-1 text-sm leading-relaxed text-muted-fg">
+                外部記事の要約（要ログイン）。メインの wiki とは別コレクションです。
+              </p>
+            </div>
           </div>
         </div>
-      </div>
+      ) : null}
     </div>
   );
 }

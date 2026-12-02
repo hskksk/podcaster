@@ -15,6 +15,23 @@ export const BLOG_REL = "content/blog";
 export const JUKEN_REL = "content/juken";
 export const LEGACY_JUKEN_REL = "chugaku-juken";
 
+/**
+ * Public builds leave `notes/` out. Web clips are emitted only when this is true,
+ * so a production deploy cannot bake private notes into static HTML.
+ */
+export function includeKnowledgeNotes(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.KNOWLEDGE_INCLUDE_NOTES === "1";
+}
+
+/** Sparse paths for `pnpm knowledge:checkout`. Custom `KNOWLEDGE_SPARSE_PATHS` wins. */
+export function knowledgeSparsePaths(env: NodeJS.ProcessEnv = process.env): string[] {
+  const custom = env.KNOWLEDGE_SPARSE_PATHS?.trim();
+  if (custom) return custom.split(",").map((p) => p.trim()).filter(Boolean);
+  const paths = ["content", "styles"];
+  if (includeKnowledgeNotes(env)) paths.push("notes");
+  return paths;
+}
+
 const SAFE_PATH_RE =
   /^(content\/(?:ai-podcast|docs|web-clips)|notes)\/[^/]+\/index\.mdoc$/;
 

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { ArticleSearch } from "../../../components/ArticleSearch";
 import { SiteShell } from "../../../components/SiteShell";
+import { includeKnowledgeNotes } from "../../../lib/repo-root";
 import { feedUrl, loadSiteConfig } from "../../../lib/site/config";
 import { loadPublicWebClips } from "../../../lib/site/web-clips";
 
@@ -12,6 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function WebClipsPage() {
+  if (!includeKnowledgeNotes()) notFound();
   const cfg = loadSiteConfig();
   const clips = loadPublicWebClips();
   const rss = feedUrl();

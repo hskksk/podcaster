@@ -14,6 +14,7 @@ import { mdocBodyForRender } from "../../../../lib/site/strip-duplicate-title";
 import { prepareMarkdoc } from "../../../../lib/markdoc";
 import { loadTreemapSidecar } from "../../../../lib/site/treemap-labels";
 import { loadSectionVisualsSidecar } from "../../../../lib/site/section-visuals";
+import { includeKnowledgeNotes } from "../../../../lib/repo-root";
 import { loadPublicWebClip, loadPublicWebClips } from "../../../../lib/site/web-clips";
 import { textify } from "../../../../../../scripts/lib/mdoc";
 
@@ -24,11 +25,11 @@ export const dynamicParams = false;
 type Params = { slug: string };
 
 export async function generateStaticParams() {
+  if (!includeKnowledgeNotes()) return [];
   const clips = loadPublicWebClips();
   if (clips.length === 0) {
     throw new Error(
-      `notes (web-clips) produced 0 clips at build (cwd=${process.cwd()}). ` +
-        "The public site is statically generated like GitHub Pages; the monorepo content/ tree must be visible to `next build`.",
+      `KNOWLEDGE_INCLUDE_NOTES=1 but notes (web-clips) produced 0 clips at build (cwd=${process.cwd()}).`,
     );
   }
   return clips.map((c) => ({ slug: c.slug }));
