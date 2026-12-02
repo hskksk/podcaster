@@ -1,0 +1,97 @@
+# 公開プロジェクトと非公開プロジェクト
+
+公開サイトと、自分だけが読むサイトは、別のVercelプロジェクトにする。コードは `hskksk/podcaster` の `apps/web` を共有し、環境変数 `SITE_SURFACE` で出すルートを分ける。本文の正本は `hskksk/knowledges` のままである。
+
+Vercel Authenticationはプロジェクト単位で掛かる。公開ドメインの一部のパスだけを閉じることはできない。
+
+## ルート
+
+| 面 | パス | 中身 |
+| --- | --- | --- |
+| public | `/` | 入口 |
+| public | `/podcast` | `content/ai-podcast` |
+| public | `/juken` | `content/juken` |
+| public | `/blog` | `content/blog` のうち `channels.site: true` |
+| private | `/` | `notes/` の一覧。`category` ごとに分ける |
+| private | `/{slug}` | `notes/{slug}` |
+| private | `/note-draft` | `content/blog` のうち `channels.note: true` |
+| private | `/note-draft/{slug}` | 原稿と、note.comへ貼るMarkdown |
+
+publicに `/note` と `/podcast/web-clips` は出さない。privateに `/podcast`、`/juken`、`/blog`、`/api/capture` は出さない。
+
+`notes/` はweb-clipだけではない。2026-12-03時点の作業ツリーでは727ディレクトリあり、memoが660、web-clipが55、ideaが5、researchが2である。一覧は1本のリストにせず、`category` で区切る。`category` が無いものは末尾の「未分類」に置く。`kind` は各行のラベルにする。
+
+スラッグ `juken` のノートが1件ある。privateは `/juken` を持たないので、このノートは `/{slug}` に置ける。ノートのスラッグが取ってはいけないパスは `/note-draft` だけである。
+
+## ビルド
+
+両プロジェクトとも、Gitリポジトリは `hskksk/podcaster`、Root Directoryは `apps/web`、Production Branchは `main` である。
+
+| 変数 | public | private |
+| --- | --- | --- |
+| `SITE_SURFACE` | `public`。未設定もpublic | `private` |
+| `KNOWLEDGE_INCLUDE_NOTES` | 未設定 | `1` |
+| sparse-checkout | `content`、`styles` | `content`、`styles`、`notes`、`scripts/note` |
+| `KNOWLEDGE_GITHUB_TOKEN` | knowledgesのread | 同じ |
+| `CAPTURE_*`、Supabaseのservice role | publicだけ | 置かない |
+
+`SITE_SURFACE` がpublicのとき、privateのルートは `generateStaticParams` が空を返し、ページは404にする。privateのときは公開ルートを同じく404にする。未設定はpublicである。公開プロジェクトの環境変数をprivateへコピーしない。
+
+privateのデプロイ成果物には `notes/` の本文と画像が入る。画像を含むすべてのリクエストを、Vercel Authenticationがアプリの前で止める。
+
+## 認証
+
+privateプロジェクトのDeployment Protectionは、範囲をAll Deployments、方法をVercel Authenticationにする。どちらもHobbyで使える。
+
+Standard Protectionは本番ドメインを保護しない。Password ProtectionはHobbyでは使えず、使えてもデプロイ全体にしか掛からない。
+
+共有リンクは作らない。Protection Bypass for Automationのシークレットは置かない。このシークレットを持つリクエストは認証を通過する。
+
+読めるのは、そのプロジェクトにアクセスできるVercelアカウントである。Hobbyの個人プロジェクトなら所有者だけである。チームに他のメンバーがいる場合、そのメンバーも読める。
+
+順序は次のとおりである。
+
+1. privateプロジェクトを作る。
+2. All DeploymentsのVercel Authenticationを有効にする。
+3. 上の環境変数を入れる。
+4. その後に、`notes/` を含むデプロイをする。
+
+認証を有効にする前に、本番URLを公開しない。
+
+## noteの下書き
+
+`channels.note: true` の原稿はmainに置いたまま、privateの `/note-draft` に出す。noteブランチと、そのブランチ向けのpull requestは使わない。
+
+貼り付け用のMarkdownは、今はknowledgesの `scripts/note` がnoteブランチ上の `note.md` として生成している。mainには無い。privateのビルドが `scripts/note` の `buildPaste` を `index.mdoc` に対して実行し、その結果をページに出す。生成物はGitに置かない。`scripts/note` は `errors.ts` と `paste.ts` に閉じており、sparse-checkoutにこのディレクトリを足せば足りる。
+
+`distribution.note` はmain上の印として残し、`/note-draft/{slug}` に表示する。noteブランチへのマージで `published` に書き戻すworkflowは止める。note.comへ出した記録は、mainのfrontmatterを更新して残す。
+
+zennブランチは残す。Zennがそのブランチを読んで公開する。閲覧用のサイトではない。
+
+## デプロイ
+
+knowledgesのmainへのpushで、次のプロジェクトだけを再ビルドする。
+
+| 変更 | public | private |
+| --- | --- | --- |
+| `content/ai-podcast/**`、`content/juken/**` | 再ビルド | しない |
+| `content/blog/**`、`styles/**` | 再ビルド | 再ビルド |
+| `notes/**` だけ | しない | 再ビルド |
+
+`content/blog` の1件が `channels.site` と `channels.note` の両方を持つことがある。パスでは分かれないので、`content/blog/**` は両方を再ビルドする。
+
+プレビューは、今の `knowledges-preview/<branch>` を両方のプロジェクトがビルドする。private側のプレビューもAll Deploymentsの認証の対象になる。`notes/**` だけのpull requestでも、このブランチを更新する。PRコメントは、差分に `content/` か `styles/` があればpublicのプレビューURLを、`notes/` があればprivateのプレビューURLを書く。
+
+## 実装順
+
+1. podcasterに `SITE_SURFACE` を入れる。publicではprivateのルートを生成せず、`/note` をpublicから外す。公開プロジェクトの見た目は変えない。
+2. privateの一覧、`/{slug}`、`/note-draft` を足す。貼り付け文は `buildPaste` の結果と一致させる。
+3. Vercelにprivateプロジェクトを作り、認証を先に有効にしてからデプロイする。公開URLに `notes/` の本文が無いことを確認する。
+4. knowledgesにprivate用のdeploy hookを足す。`notes/**` のpull requestでもpreviewブランチを更新し、privateのプレビューURLをコメントする。
+5. `/note-draft` で貼り付けを確認したあと、`distribute-note.yml` のブランチ配送と `note-published-writeback.yml` を止める。
+
+## 採用しなかった案
+
+公開ドメインの一部パスにBasic認証を掛ける案は採らない。Password Protectionはパスを指定できず、Hobbyでは使えない。middlewareのBasic認証では、本文が公開ビルドの中に残る。
+
+公開プロジェクト全体にVercel Authenticationを掛ける案も採らない。`/podcast`、`/juken`、`/blog` が読めなくなる。

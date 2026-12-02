@@ -70,7 +70,7 @@ knowledge/                          # private
 | AI podcast 記事 | `content/ai-podcast/{slug}/index.mdoc` | `/podcast/articles/[slug]` | ✅ 対象 |
 | Juken 物語 | `content/juken/**.mdoc` | `/juken` | ❌ 対象外 |
 | Blog | `content/blog/{slug}/index.mdoc` | `/blog`（新設）など | 任意（frontmatter） |
-| Web clip | `notes/{slug}/index.mdoc`（`kind: web-clip`） | `/podcast/web-clips`（ゲート付き）または非掲載 | ❌ 既定 none |
+| Web clip | `notes/{slug}/index.mdoc`（`kind: web-clip`） | 公開サイトには出さない。次の閲覧面は [public-private-sites.md](./public-private-sites.md) | ❌ 既定 none |
 
 既存 DB の `content_path` は移行 PR で **`content/docs/…` → `content/ai-podcast/…`**、**`content/web-clips/…` → `notes/web-clips/…`** に一括リマップする（または ingest_meta で両方を OR）。新規は新パスのみ。
 
@@ -168,7 +168,7 @@ CONTENT_ROOT=.knowledge-checkout
 |------|------|
 | `--depth 1`（`KNOWLEDGE_DEPTH`） | 履歴なし。1 commit 分だけ |
 | `--filter=blob:none`（`KNOWLEDGE_FILTER_BLOBS=0` で OFF） | ツリー先まで blob を遅延取得し、sparse 外はほぼ取らない |
-| **sparse-checkout** | 既定は `content`, `styles`, `notes`。`.agents/`, `.github/`, 大きな `scripts/` は取得しない |
+| **sparse-checkout** | 既定は `content`, `styles`。`notes` は次の行のときだけ。`.agents/`, `.github/`, 大きな `scripts/` は取得しない |
 | `KNOWLEDGE_INCLUDE_NOTES=1` | この値のときだけ `notes/` を checkout し `/podcast/web-clips` を焼く。未設定や `0` の公開ビルドには notes を載せない |
 | `KNOWLEDGE_SPARSE_PATHS` | カンマ区切りで上書き（例: `content/ai-podcast,content/juken` のみ） |
 | `KNOWLEDGE_CHECKOUT_METHOD=archive` | Git なし tarball 1 本（sparse 不可・リポ全体）。比較用 |
