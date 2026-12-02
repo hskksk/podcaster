@@ -169,7 +169,7 @@ CONTENT_ROOT=.knowledge-checkout
 | `--depth 1`（`KNOWLEDGE_DEPTH`） | 履歴なし。1 commit 分だけ |
 | `--filter=blob:none`（`KNOWLEDGE_FILTER_BLOBS=0` で OFF） | ツリー先まで blob を遅延取得し、sparse 外はほぼ取らない |
 | **sparse-checkout** | 既定は `content`, `styles`, `notes`。`.agents/`, `.github/`, 大きな `scripts/` は取得しない |
-| `KNOWLEDGE_INCLUDE_NOTES=0` | 公開ビルドだけなら `notes/` ごとスキップ（web-clips ルートを出さないとき） |
+| `KNOWLEDGE_INCLUDE_NOTES=1` | この値のときだけ `notes/` を checkout し `/podcast/web-clips` を焼く。未設定や `0` の公開ビルドには notes を載せない |
 | `KNOWLEDGE_SPARSE_PATHS` | カンマ区切りで上書き（例: `content/ai-podcast,content/juken` のみ） |
 | `KNOWLEDGE_CHECKOUT_METHOD=archive` | Git なし tarball 1 本（sparse 不可・リポ全体）。比較用 |
 

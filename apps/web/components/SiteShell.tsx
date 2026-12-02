@@ -2,6 +2,7 @@ import Link from "next/link";
 import { BookOpen, Lock, Rss, Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "../lib/cn";
+import { includeKnowledgeNotes } from "../lib/repo-root";
 import { ThemeToggle } from "./ThemeToggle";
 
 export function SiteHeader(props: {
@@ -42,18 +43,20 @@ export function SiteHeader(props: {
             <Search className="size-4 shrink-0 opacity-70" strokeWidth={1.75} />
             <span className="hidden sm:inline">検索</span>
           </Link>
-          <Link
-            href="/podcast/web-clips"
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium no-underline transition-colors",
-              props.variant === "clips"
-                ? "bg-muted text-fg"
-                : "text-muted-fg hover:bg-muted/80 hover:text-fg",
-            )}
-          >
-            <Lock className="size-4 shrink-0 opacity-70" strokeWidth={1.75} />
-            Web Clips
-          </Link>
+          {includeKnowledgeNotes() ? (
+            <Link
+              href="/podcast/web-clips"
+              className={cn(
+                "inline-flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-sm font-medium no-underline transition-colors",
+                props.variant === "clips"
+                  ? "bg-muted text-fg"
+                  : "text-muted-fg hover:bg-muted/80 hover:text-fg",
+              )}
+            >
+              <Lock className="size-4 shrink-0 opacity-70" strokeWidth={1.75} />
+              Web Clips
+            </Link>
+          ) : null}
           {props.feedUrl ? (
             <a
               href={props.feedUrl}

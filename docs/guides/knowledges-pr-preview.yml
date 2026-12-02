@@ -21,13 +21,13 @@ name: Knowledges PR → podcaster preview branch
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
-    # The preview build only consumes a sparse checkout of this repo: podcaster
-    # fetches content/, styles/ and notes/ and nothing else. Keep this list in
-    # sync with sparsePaths() in hskksk/podcaster scripts/checkout-knowledge.ts.
+    # The public preview build sparse-checkouts content/ and styles/ only.
+    # notes/ are fetched when KNOWLEDGE_INCLUDE_NOTES=1, which the public
+    # project does not set. Keep this list in sync with knowledgeSparsePaths()
+    # in hskksk/podcaster scripts/lib/content-paths.ts.
     paths:
       - "content/**"
       - "styles/**"
-      - "notes/**"
       - ".github/workflows/knowledges-pr-preview.yml"
       - ".github/scripts/vercel-preview-url.mjs"
 

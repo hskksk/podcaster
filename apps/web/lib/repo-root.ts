@@ -3,6 +3,7 @@ import "server-only";
 export {
   getContentRoot,
   getMonorepoRoot,
+  includeKnowledgeNotes,
   aiPodcastDir,
   notesDir,
   jukenDir,

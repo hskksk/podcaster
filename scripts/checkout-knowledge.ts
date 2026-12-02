@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import path from "node:path";
 import dotenv from "dotenv";
+import { knowledgeSparsePaths } from "./lib/content-paths.ts";
 import {
   readKnowledgeLock,
   resolveKnowledgeGitRef,
@@ -38,11 +39,7 @@ function checkoutDir(): string {
 }
 
 function sparsePaths(): string[] {
-  const custom = process.env.KNOWLEDGE_SPARSE_PATHS?.trim();
-  if (custom) return custom.split(",").map((p) => p.trim()).filter(Boolean);
-  const paths = ["content", "styles"];
-  if (process.env.KNOWLEDGE_INCLUDE_NOTES !== "0") paths.push("notes");
-  return paths;
+  return knowledgeSparsePaths();
 }
 
 function runGit(cwd: string, args: string[]): string {
