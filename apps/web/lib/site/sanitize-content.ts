@@ -27,6 +27,10 @@ export function blogHref(slug: string): string {
   return `/blog/${encodeURIComponent(slug)}`;
 }
 
+export function gardenHref(slug: string): string {
+  return `/garden/${encodeURIComponent(slug)}`;
+}
+
 export function noteHref(slug: string): string {
   return `/note/${encodeURIComponent(slug)}`;
 }

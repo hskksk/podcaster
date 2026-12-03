@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 /**
- * Ingest ai-podcast / notes index.mdoc with podcast: queued under CONTENT_ROOT, then write
+ * Ingest ai-podcast / garden index.mdoc with podcast: queued under CONTENT_ROOT, then write
  * podcast: published + contentSha in the same process (GitHub Actions commits).
  *
  * Does not bulk-queue existing web-clips. Capture defaults: docs queued, web-clips none.

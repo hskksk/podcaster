@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { execSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-import { aiPodcastDir, getMonorepoRoot, notesDir } from "../lib/content-paths.ts";
+import { aiPodcastDir, gardenDir, getMonorepoRoot } from "../lib/content-paths.ts";
 
 function walkSidecars(root: string): string[] {
   const out: string[] = [];
@@ -51,7 +51,7 @@ if (treemapMissingVisuals.length > 0) {
   process.exit(1);
 }
 
-const paths = [...walkSidecars(aiPodcastDir()), ...walkSidecars(notesDir())];
+const paths = [...walkSidecars(aiPodcastDir()), ...walkSidecars(gardenDir())];
 
 if (paths.length === 0) {
   console.log("section-visuals:check — no sidecars found (ok)");

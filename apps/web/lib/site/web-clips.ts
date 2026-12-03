@@ -3,7 +3,7 @@ import "server-only";
 import fs from "node:fs";
 import path from "node:path";
 import { parseFrontmatter } from "../../../../scripts/lib/mdoc";
-import { includeKnowledgeNotes, LEGACY_CLIPS_REL, notesDir } from "../repo-root";
+import { gardenDir, includeKnowledgeGarden, LEGACY_CLIPS_REL } from "../repo-root";
 import { publicWebClipFromMdocSource } from "./mdoc-public";
 
 export type PublicWebClip = {
@@ -18,7 +18,7 @@ export type PublicWebClip = {
 };
 
 function webClipsDir(): string {
-  return notesDir();
+  return gardenDir();
 }
 
 function isWebClipEntry(source: string, usingLegacyDir: boolean): boolean {
@@ -34,13 +34,13 @@ let publicWebClipsCache: PublicWebClip[] | undefined;
 
 export function loadPublicWebClips(): PublicWebClip[] {
   if (publicWebClipsCache) return publicWebClipsCache;
-  if (!includeKnowledgeNotes()) {
+  if (!includeKnowledgeGarden()) {
     publicWebClipsCache = [];
     return publicWebClipsCache;
   }
   const root = webClipsDir();
   if (!fs.existsSync(root)) {
-    console.warn(`[site] notes missing at ${root} (cwd=${process.cwd()})`);
+    console.warn(`[site] garden missing at ${root} (cwd=${process.cwd()})`);
     return [];
   }
   const usingLegacyDir = root.replace(/\\/g, "/").endsWith(`/${LEGACY_CLIPS_REL}`);
