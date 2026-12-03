@@ -43,7 +43,7 @@ server.addTool({
   execute: async ({ path }) => {
     if (!assertSafeContentPath(path)) {
       throw new Error(
-        "path must be content/ai-podcast|content/docs|garden|notes|content/web-clips/{slug}/index.mdoc",
+        "path must be content/ai-podcast|content/docs|garden|content/web-clips/{slug}/index.mdoc",
       );
     }
     return await readMdoc(path);
@@ -77,7 +77,7 @@ server.addTool({
   execute: async ({ path }) => {
     if (!assertSafeContentPath(path)) {
       throw new Error(
-        "path must be content/ai-podcast|content/docs|garden|notes|content/web-clips/{slug}/index.mdoc",
+        "path must be content/ai-podcast|content/docs|garden|content/web-clips/{slug}/index.mdoc",
       );
     }
     const result = await capturePatch(path, "queued");

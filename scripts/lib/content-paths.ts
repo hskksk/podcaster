@@ -10,8 +10,6 @@ import path from "node:path";
 export const AI_PODCAST_REL = "content/ai-podcast";
 export const LEGACY_DOCS_REL = "content/docs";
 export const GARDEN_REL = "garden";
-/** Previous garden directory. Read when `garden/` is not in the checkout. */
-export const LEGACY_NOTES_REL = "notes";
 export const LEGACY_CLIPS_REL = "content/web-clips";
 export const BLOG_REL = "content/blog";
 export const JUKEN_REL = "content/juken";
@@ -34,10 +32,9 @@ export function isPrivateSurface(env: NodeJS.ProcessEnv = process.env): boolean 
 /**
  * Public builds leave the garden out. The flag checkouts the tree for a private build.
  * It does not publish `/podcast/web-clips`.
- * `KNOWLEDGE_INCLUDE_NOTES` is the previous name of the same flag.
  */
 export function includeKnowledgeGarden(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.KNOWLEDGE_INCLUDE_GARDEN === "1" || env.KNOWLEDGE_INCLUDE_NOTES === "1";
+  return env.KNOWLEDGE_INCLUDE_GARDEN === "1";
 }
 
 /** Sparse paths for `pnpm knowledge:checkout`. Custom `KNOWLEDGE_SPARSE_PATHS` wins. */
@@ -46,14 +43,14 @@ export function knowledgeSparsePaths(env: NodeJS.ProcessEnv = process.env): stri
   if (custom) return custom.split(",").map((p) => p.trim()).filter(Boolean);
   const paths = ["content", "styles"];
   if (includeKnowledgeGarden(env) || isPrivateSurface(env)) {
-    paths.push(GARDEN_REL, LEGACY_NOTES_REL);
+    paths.push(GARDEN_REL);
   }
   if (isPrivateSurface(env)) paths.push("scripts/note");
   return paths;
 }
 
 const SAFE_PATH_RE =
-  /^(content\/(?:ai-podcast|docs|web-clips)|garden|notes)\/[^/]+\/index\.mdoc$/;
+  /^(content\/(?:ai-podcast|docs|web-clips)|garden)\/[^/]+\/index\.mdoc$/;
 
 export function assertSafeKnowledgePath(rel: string): boolean {
   if (rel.includes("..") || rel.includes("\\") || rel.includes("\0")) return false;
@@ -91,10 +88,9 @@ export function aiPodcastDir(): string {
   return path.join(root, LEGACY_DOCS_REL);
 }
 
-/** `garden/` when present, otherwise `notes/`, otherwise the legacy clips tree. */
+/** `garden/` when present, otherwise the legacy clips tree. */
 export function resolveGardenRel(root = getContentRoot()): string {
   if (fs.existsSync(path.join(root, GARDEN_REL))) return GARDEN_REL;
-  if (fs.existsSync(path.join(root, LEGACY_NOTES_REL))) return LEGACY_NOTES_REL;
   if (fs.existsSync(path.join(root, LEGACY_CLIPS_REL))) return LEGACY_CLIPS_REL;
   return GARDEN_REL;
 }
@@ -150,7 +146,6 @@ export function collectionFromCapturePath(rel: string): "docs" | "web-clips" | n
   if (rel.startsWith(`${AI_PODCAST_REL}/`) || rel.startsWith(`${LEGACY_DOCS_REL}/`)) return "docs";
   if (
     rel.startsWith(`${GARDEN_REL}/`) ||
-    rel.startsWith(`${LEGACY_NOTES_REL}/`) ||
     rel.startsWith(`${LEGACY_CLIPS_REL}/`)
   ) {
     return "web-clips";
@@ -175,7 +170,6 @@ export function queuedIngestWalkTargets(): QueuedWalkTarget[] {
   add(AI_PODCAST_REL);
   add(LEGACY_DOCS_REL);
   add(GARDEN_REL);
-  add(LEGACY_NOTES_REL);
   add(LEGACY_CLIPS_REL);
   return out;
 }

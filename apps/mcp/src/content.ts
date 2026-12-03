@@ -5,7 +5,6 @@ import {
   LEGACY_CLIPS_REL,
   LEGACY_DOCS_REL,
   GARDEN_REL,
-  LEGACY_NOTES_REL,
   assertSafeKnowledgePath,
   aiPodcastDir,
   gardenDir,
@@ -84,11 +83,7 @@ function listLocalPaths(): string[] {
   const clipRoot = gardenDir();
   if (fs.existsSync(clipRoot)) {
     const norm = clipRoot.replace(/\\/g, "/");
-    const rel = norm.endsWith(`/${GARDEN_REL}`)
-      ? GARDEN_REL
-      : norm.endsWith(`/${LEGACY_NOTES_REL}`)
-        ? LEGACY_NOTES_REL
-        : LEGACY_CLIPS_REL;
+    const rel = norm.endsWith(`/${GARDEN_REL}`) ? GARDEN_REL : LEGACY_CLIPS_REL;
     for (const ent of fs.readdirSync(clipRoot, { withFileTypes: true })) {
       if (!ent.isDirectory()) continue;
       const p = `${rel}/${ent.name}/index.mdoc`;

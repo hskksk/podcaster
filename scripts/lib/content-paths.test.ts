@@ -5,16 +5,13 @@ import { includeKnowledgeGarden, isPrivateSurface, knowledgeSparsePaths, siteSur
 test("public builds omit the garden unless the include flag is set", () => {
   assert.equal(includeKnowledgeGarden({}), false);
   assert.equal(includeKnowledgeGarden({ KNOWLEDGE_INCLUDE_GARDEN: "0" }), false);
-  assert.equal(includeKnowledgeGarden({ KNOWLEDGE_INCLUDE_NOTES: "0" }), false);
   assert.equal(includeKnowledgeGarden({ KNOWLEDGE_INCLUDE_GARDEN: "1" }), true);
-  assert.equal(includeKnowledgeGarden({ KNOWLEDGE_INCLUDE_NOTES: "1" }), true);
   assert.deepEqual(knowledgeSparsePaths({}), ["content", "styles"]);
   assert.deepEqual(knowledgeSparsePaths({ KNOWLEDGE_INCLUDE_GARDEN: "0" }), ["content", "styles"]);
   assert.deepEqual(knowledgeSparsePaths({ KNOWLEDGE_INCLUDE_GARDEN: "1" }), [
     "content",
     "styles",
     "garden",
-    "notes",
   ]);
 });
 
@@ -27,7 +24,6 @@ test("SITE_SURFACE=private checkouts the garden and the note paste scripts", () 
     "content",
     "styles",
     "garden",
-    "notes",
     "scripts/note",
   ]);
 });

@@ -31,14 +31,14 @@ publicに `/garden` と `/podcast/web-clips` は出さない。privateに `/podc
 | 変数 | public | private |
 | --- | --- | --- |
 | `SITE_SURFACE` | `public`。未設定もpublic | `private` |
-| `KNOWLEDGE_INCLUDE_GARDEN` | 未設定 | `1`。`KNOWLEDGE_INCLUDE_NOTES=1` も同じ |
-| sparse-checkout | `content`、`styles` | `content`、`styles`、`garden`、`notes`、`scripts/note` |
+| `KNOWLEDGE_INCLUDE_GARDEN` | 未設定 | `1` |
+| sparse-checkout | `content`、`styles` | `content`、`styles`、`garden`、`scripts/note` |
 | `KNOWLEDGE_GITHUB_TOKEN` | knowledgesのread | 同じ |
 | `CAPTURE_*`、Supabaseのservice role | publicだけ | 置かない |
 
 `SITE_SURFACE` がpublicのとき、privateのルートは `generateStaticParams` が空を返し、ページは404にする。privateのときは公開ルートを同じく404にする。未設定はpublicである。公開プロジェクトの環境変数をprivateへコピーしない。
 
-privateのデプロイ成果物には `garden/` の本文と画像が入る。checkout に `garden/` が無いときは `notes/` を読む。画像を含むすべてのリクエストを、Vercel Authenticationがアプリの前で止める。
+privateのデプロイ成果物には `garden/` の本文と画像が入る。画像を含むすべてのリクエストを、Vercel Authenticationがアプリの前で止める。
 
 ## 認証
 
