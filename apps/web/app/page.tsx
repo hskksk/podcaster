@@ -11,7 +11,7 @@ export const dynamic = "force-static";
 export const revalidate = false;
 
 export default function PortalPage() {
-  if (isPrivateSurface()) permanentRedirect("/note");
+  if (isPrivateSurface()) permanentRedirect("/garden");
   const cfg = loadSiteConfig();
   const docs = loadPublicDocs().slice(0, 3);
 

@@ -23,12 +23,12 @@ name: Knowledges PR → podcaster preview branch
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
-    # Public builds omit notes/. The private project checkouts notes/ when
+    # Public builds omit garden/. The private project checkouts garden/ when
     # SITE_SURFACE=private. Keep paths in sync with knowledgeSparsePaths().
     paths:
       - "content/**"
       - "styles/**"
-      - "notes/**"
+      - "garden/**"
       - ".github/workflows/knowledges-pr-preview.yml"
       - ".github/scripts/vercel-preview-url.mjs"
 

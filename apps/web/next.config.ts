@@ -61,6 +61,12 @@ const nextConfig: NextConfig = {
         destination: "/podcast/web-clips/:slug",
         permanent: true,
       },
+      ...(process.env.SITE_SURFACE === "private"
+        ? [
+            { source: "/note", destination: "/garden", permanent: true },
+            { source: "/note/:slug", destination: "/garden/:slug", permanent: true },
+          ]
+        : []),
     ];
   },
 };

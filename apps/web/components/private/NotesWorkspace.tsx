@@ -30,15 +30,15 @@ import {
   type WorkspaceTab,
 } from "../../../../scripts/lib/note-workspace";
 import { cn } from "../../lib/cn";
-import { noteHref } from "../../lib/site/sanitize-content";
+import { gardenHref } from "../../lib/site/sanitize-content";
 import { ThemeToggle } from "../ThemeToggle";
 
 const STORAGE_KEY = "podcaster-note-workspace";
 const DROPDOWN_LIMIT = 30;
 
 function routeSlugFromPath(pathname: string): string | null {
-  if (!pathname.startsWith("/note/")) return null;
-  const rest = pathname.slice("/note/".length);
+  if (!pathname.startsWith("/garden/")) return null;
+  const rest = pathname.slice("/garden/".length);
   if (!rest || rest.includes("/")) return null;
   try {
     return decodeURIComponent(rest);
@@ -59,7 +59,7 @@ function httpUrl(url: string | undefined): string | null {
 }
 
 function listHeading(tab: WorkspaceTab): string {
-  if (tab.kind !== "list" || tab.filter.kind === "all") return "ノート";
+  if (tab.kind !== "list" || tab.filter.kind === "all") return "ガーデン";
   return tab.title;
 }
 
@@ -158,10 +158,10 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
     const tab = next.tabs.find((item) => item.id === next.activeId);
     if (!tab) return;
     if (tab.kind === "note") {
-      if (routeSlugRef.current !== tab.slug) router.push(noteHref(tab.slug), { scroll: false });
+      if (routeSlugRef.current !== tab.slug) router.push(gardenHref(tab.slug), { scroll: false });
       return;
     }
-    if (routeSlugRef.current) router.push("/note", { scroll: false });
+    if (routeSlugRef.current) router.push("/garden", { scroll: false });
   }
 
   function showList(filter: ListFilter) {
@@ -233,12 +233,12 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
     <div className="flex h-dvh flex-col bg-bg text-fg">
       <header className="shrink-0 border-b border-border/70 bg-surface/85">
         <div className="flex items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <Link href="/note" className="font-serif text-lg font-semibold text-fg no-underline">
-            ノート
+          <Link href="/garden" className="font-serif text-lg font-semibold text-fg no-underline">
+            ガーデン
           </Link>
           <nav className="flex items-center gap-1" aria-label="非公開">
             <Link
-              href="/note"
+              href="/garden"
               aria-current="page"
               className="rounded-md bg-muted px-2.5 py-1.5 text-sm font-medium text-fg no-underline"
             >
@@ -444,7 +444,7 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
               <p className="px-4 py-8 text-sm text-muted-fg">開いています…</p>
             ) : (
               <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">
-                <h1 className="font-serif text-3xl text-fg">{active ? listHeading(active) : "ノート"}</h1>
+                <h1 className="font-serif text-3xl text-fg">{active ? listHeading(active) : "ガーデン"}</h1>
                 <p className="mt-2 text-sm text-muted-fg" aria-live="polite">
                   {hits.length} 件
                 </p>

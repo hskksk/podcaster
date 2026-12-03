@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { notesDir } from "./content-paths.ts";
+import { gardenDir } from "./content-paths.ts";
 import { parseFrontmatter, parseTitleFromContent, textify } from "./mdoc.ts";
 import {
   CATEGORY_ORDER,
@@ -129,7 +129,7 @@ export function loadPrivateNotesFrom(dir: string): PrivateNote[] {
 }
 
 export function loadPrivateNotes(): PrivateNote[] {
-  return loadPrivateNotesFrom(notesDir());
+  return loadPrivateNotesFrom(gardenDir());
 }
 
 export function loadPrivateNote(slug: string): PrivateNote | null {

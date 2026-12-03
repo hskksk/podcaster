@@ -3,11 +3,11 @@ import "server-only";
 export {
   getContentRoot,
   getMonorepoRoot,
-  includeKnowledgeNotes,
+  includeKnowledgeGarden,
   isPrivateSurface,
   siteSurface,
   aiPodcastDir,
-  notesDir,
+  gardenDir,
   jukenDir,
   blogDir,
   historyMapGeoPath,

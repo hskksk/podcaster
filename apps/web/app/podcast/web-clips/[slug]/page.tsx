@@ -8,7 +8,7 @@ export function generateStaticParams() {
   return [];
 }
 
-/** Notes are not published on this path. The private project serves them at `/note`. */
+/** Garden entries are not published on this path. The private project serves them at `/garden`. */
 export default function WebClipPage() {
   notFound();
 }
