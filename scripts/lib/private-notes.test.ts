@@ -49,4 +49,46 @@ test("notes group by category and keep the directory name as the slug", () => {
   );
   assert.equal(groups[1].notes[0].date, "");
   assert.equal(notes[0].date, "2026-04-02");
+  assert.deepEqual(notes[0].tags, []);
+});
+
+test("notes keep tags, createdAt, and a searchable lead", () => {
+  const root = mkdtempSync(path.join(tmpdir(), "private-notes-tags-"));
+  const write = (dir: string, body: string) => {
+    mkdirSync(path.join(root, dir), { recursive: true });
+    writeFileSync(path.join(root, dir, "index.mdoc"), body);
+  };
+  write(
+    "idea-coaching",
+    [
+      "---",
+      "title: 自己紹介",
+      "kind: idea",
+      'tags: [idea, "a, b"]',
+      'createdAt: "2026-03-01T00:00:00Z"',
+      "---",
+      "# 自己紹介",
+      "",
+      "本文です",
+      "[リンク](https://example.com)",
+      "",
+    ].join("\n"),
+  );
+  write(
+    "block-tags",
+    ["---", "title: ブロック", "tags:", "  - 一つ", "  - 二つ", "---", "# ブロック", ""].join("\n"),
+  );
+  write(
+    "flow-ja",
+    ["---", "title: 気づき", "tags: [マイアイデア・気づき]", "---", "# 気づき", ""].join("\n"),
+  );
+  const notes = loadPrivateNotesFrom(root);
+  const coaching = notes.find((note) => note.slug === "idea-coaching");
+  assert.deepEqual(coaching?.tags, ["idea", "a, b"]);
+  assert.equal(coaching?.date, "2026-03-01");
+  assert.match(coaching?.text ?? "", /本文です/);
+  assert.match(coaching?.text ?? "", /リンク/);
+  assert.doesNotMatch(coaching?.text ?? "", /example\.com/);
+  assert.deepEqual(notes.find((note) => note.slug === "block-tags")?.tags, ["一つ", "二つ"]);
+  assert.deepEqual(notes.find((note) => note.slug === "flow-ja")?.tags, ["マイアイデア・気づき"]);
 });

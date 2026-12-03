@@ -24,6 +24,24 @@
   --radius-card: 0.75rem;
 }
 
+.label-chip {
+  background: var(--label-bg);
+  color: var(--label-fg);
+}
+
+.dark .label-chip {
+  background: var(--label-dark-bg);
+  color: var(--label-dark-fg);
+}
+
+.label-swatch {
+  background: var(--label-fg);
+}
+
+.dark .label-swatch {
+  background: var(--label-dark-fg);
+}
+
 .dark {
   --color-bg: #0c0a09;
   --color-surface: #1c1917;

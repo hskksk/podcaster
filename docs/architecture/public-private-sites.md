@@ -12,15 +12,15 @@ Vercel Authenticationはプロジェクト単位で掛かる。公開ドメイ�
 | public | `/podcast` | `content/ai-podcast` |
 | public | `/juken` | `content/juken` |
 | public | `/blog` | `content/blog` のうち `channels.site: true` |
-| private | `/` | `garden/` の一覧。`category` ごとに分ける |
-| private | `/garden` | 同じ一覧 |
-| private | `/garden/{slug}` | `garden/{slug}` |
+| private | `/` | `/garden` へ移す |
+| private | `/garden` | ガーデンのワークスペース |
+| private | `/garden/{slug}` | 同じワークスペースで、そのエントリを開く |
 | private | `/note-draft` | `content/blog` のうち `channels.note: true` |
 | private | `/note-draft/{slug}` | 原稿と、note.comへ貼るMarkdown |
 
 publicに `/garden` と `/podcast/web-clips` は出さない。privateに `/podcast`、`/juken`、`/blog`、`/api/capture` は出さない。privateの `/note` と `/note/{slug}` は `/garden` へ転送する。`/note-draft` はnote.com向けのままである。
 
-`garden/` はweb-clipだけではない。2026-12-03時点の作業ツリーでは727ディレクトリあり、memoが660、web-clipが55、ideaが5、researchが2である。一覧は1本のリストにせず、`category` で区切る。`category` が無いものは末尾の「未分類」に置く。`kind` は各行のラベルにする。
+`garden/` はweb-clipだけではない。2026-12-03時点の作業ツリーでは727ディレクトリあり、memoが660、web-clipが55、ideaが5、researchが2である。一覧は `/garden` のワークスペースに置く。左にタグと分類、上に検索、右側にタブがある。タブは「すべて」、タグまたは分類で絞った一覧、開いたエントリである。「すべて」は分類でまとめず、日付の新しい順に一列で並べる。分類はタグと同じラベルにする。ラベルの色は名前から決まり、デプロイしても変わらない。分類が無いものは「未分類」である。一覧の各行に出す本文は、書き出しの40字までである。一覧は50件ごとにページを分ける。絞り込みや検索を変えると先頭のページに戻る。検索は入力のたびに絞る。空白で区切った語は、タイトル、本文の先頭、タグ、分類、`kind` のすべてに含まれるときだけ残る。`kind` は各行のラベルにする。開いているタブはブラウザに残り、次に開いたときも戻る。
 
 本文は `/garden/{slug}` に置く。slug はディレクトリ名である。`%` `{` `}` `#` `?` のように、URLの1セグメントにそのまま置けない文字は `_` にし、連続する `_` は1つに畳む。同じ slug になるディレクトリが複数あるときは、名前がその slug と一致するものを残し、置き換えた方にハッシュを足す。ディレクトリ名が `juken` のエントリは `/garden/juken` になり、publicの `/juken` とは重ならない。`/note-draft` ともパスが違う。
 

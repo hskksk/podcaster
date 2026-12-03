@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { NotesIndex } from "../../components/private/NotesIndex";
 import { isPrivateSurface } from "../../lib/repo-root";
 
 export const dynamic = "force-static";
@@ -12,5 +11,5 @@ export function generateMetadata(): Metadata {
 
 export default function GardenIndexPage() {
   if (!isPrivateSurface()) notFound();
-  return <NotesIndex />;
+  return null;
 }
