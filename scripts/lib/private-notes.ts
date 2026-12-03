@@ -22,7 +22,7 @@ export type PrivateNote = {
   category: string;
   kind: string;
   tags: string[];
-  /** Plain-text lead used by incremental search. Not the full body. */
+  /** Plain-text lead used by incremental search. The list shows a shorter slice. */
   text: string;
   source: string;
   dir: string;

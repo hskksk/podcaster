@@ -8,6 +8,7 @@ import {
   countTags,
   filterTitle,
   groupNotes,
+  listLead,
   listTabId,
   noteHaystack,
   noteMatchesQuery,
@@ -598,7 +599,7 @@ function NoteRow(props: {
         <span className="font-medium text-fg">{props.note.title}</span>
         {meta ? <span className="mt-1 block text-sm text-muted-fg">{meta}</span> : null}
         {props.note.text ? (
-          <span className="mt-1 line-clamp-2 block text-sm text-muted-fg">{props.note.text}</span>
+          <span className="mt-1 block text-sm text-muted-fg">{listLead(props.note.text)}</span>
         ) : null}
       </button>
       {props.note.tags.length > 0 ? (

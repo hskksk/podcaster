@@ -16,6 +16,9 @@ export const CATEGORY_ORDER = [
 /** How much of the body is copied into the client index for incremental search. */
 export const SEARCH_TEXT_LIMIT = 1500;
 
+/** Characters of that lead shown on a list row. */
+export const LIST_LEAD_LIMIT = 40;
+
 export type NoteCard = {
   slug: string;
   title: string;
@@ -169,6 +172,13 @@ export function noteSearchText(body: string, title: string): string {
   text = text.replace(/[*_~`>]/g, "");
   text = text.replace(/\s+/g, " ").trim();
   return [...text].slice(0, SEARCH_TEXT_LIMIT).join("");
+}
+
+/** Opening shown beside a title. Search keeps the longer lead. */
+export function listLead(text: string): string {
+  const chars = [...text];
+  if (chars.length <= LIST_LEAD_LIMIT) return text;
+  return `${chars.slice(0, LIST_LEAD_LIMIT).join("")}…`;
 }
 
 export function queryTerms(query: string): string[] {
