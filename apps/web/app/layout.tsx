@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/next";
 import { ThemeProvider } from "../components/ThemeProvider";
+import { isPrivateSurface } from "../lib/repo-root";
 import "./globals.css";
 
 const portalDescription = "調べた記事と音声、中学受験のふしぎ旅（社会・国語）。";
@@ -10,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: { default: "hskksk", template: "%s" },
     description: portalDescription,
-    robots: { index: true, follow: true },
+    robots: isPrivateSurface() ? { index: false, follow: false } : { index: true, follow: true },
     openGraph: {
       type: "website",
       siteName: "hskksk",

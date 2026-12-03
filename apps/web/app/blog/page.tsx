@@ -4,6 +4,7 @@ import { SiteShell } from "../../components/SiteShell";
 import { loadSitePosts } from "../../lib/site/blog";
 import { feedUrl, loadSiteConfig } from "../../lib/site/config";
 import { blogHref } from "../../lib/site/sanitize-content";
+import { forbidPrivateSurface } from "../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -11,6 +12,7 @@ export const revalidate = false;
 export const metadata: Metadata = { title: "Blog" };
 
 export default function BlogIndexPage() {
+  forbidPrivateSurface();
   const cfg = loadSiteConfig();
   const posts = loadSitePosts();
   return (

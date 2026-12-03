@@ -169,7 +169,7 @@ CONTENT_ROOT=.knowledge-checkout
 | `--depth 1`（`KNOWLEDGE_DEPTH`） | 履歴なし。1 commit 分だけ |
 | `--filter=blob:none`（`KNOWLEDGE_FILTER_BLOBS=0` で OFF） | ツリー先まで blob を遅延取得し、sparse 外はほぼ取らない |
 | **sparse-checkout** | 既定は `content`, `styles`。`notes` は次の行のときだけ。`.agents/`, `.github/`, 大きな `scripts/` は取得しない |
-| `KNOWLEDGE_INCLUDE_NOTES=1` | この値のときだけ `notes/` を checkout し `/podcast/web-clips` を焼く。未設定や `0` の公開ビルドには notes を載せない |
+| `KNOWLEDGE_INCLUDE_NOTES=1` | この値のとき `notes/` を checkout する。`/podcast/web-clips` は焼かない。非公開面は `SITE_SURFACE=private`（[public-private-sites.md](./public-private-sites.md)） |
 | `KNOWLEDGE_SPARSE_PATHS` | カンマ区切りで上書き（例: `content/ai-podcast,content/juken` のみ） |
 | `KNOWLEDGE_CHECKOUT_METHOD=archive` | Git なし tarball 1 本（sparse 不可・リポ全体）。比較用 |
 
@@ -192,7 +192,7 @@ CONTENT_ROOT=.knowledge-checkout
 
 - ポッドキャスト wiki: `content/ai-podcast`
 - Juken: `content/juken`
-- Notes / web-clips: `notes/`（`kind === web-clip` でフィルタ）
+- Notes: `notes/`。公開ビルドは checkout しない。非公開面のパスは [public-private-sites.md](./public-private-sites.md)
 - Blog: `content/blog`
 
 **`knowledge.lock.json`（任意）**: `{ "repo": "hskksk/knowledges", "ref": "main" }` のみ。`sha` は読まない（後方互換の残骸があれば警告）。特定コミットでビルドするときは Vercel Build の `KNOWLEDGE_GIT_REF` または `KNOWLEDGE_GIT_SHA`。

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { JukenCrumbs, JukenShell } from "../../../components/juken/JukenShell";
 import { courseKicker, formatWeekLabel, loadJukenCourses } from "../../../lib/juken/catalog";
 import { jukenStoriesAvailable } from "../../../lib/juken/hub";
+import { forbidPrivateSurface } from "../../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default function JukenStoriesPage() {
+  forbidPrivateSurface();
   if (!jukenStoriesAvailable()) notFound();
   const courses = loadJukenCourses();
   const lessonCount = courses.reduce(

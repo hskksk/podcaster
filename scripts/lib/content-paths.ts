@@ -15,9 +15,23 @@ export const BLOG_REL = "content/blog";
 export const JUKEN_REL = "content/juken";
 export const LEGACY_JUKEN_REL = "chugaku-juken";
 
+export type SiteSurface = "public" | "private";
+
 /**
- * Public builds leave `notes/` out. Web clips are emitted only when this is true,
- * so a production deploy cannot bake private notes into static HTML.
+ * Which site this build emits. Unset and any value other than `private` stay public,
+ * so the production project cannot switch surfaces by accident.
+ */
+export function siteSurface(env: NodeJS.ProcessEnv = process.env): SiteSurface {
+  return env.SITE_SURFACE === "private" ? "private" : "public";
+}
+
+export function isPrivateSurface(env: NodeJS.ProcessEnv = process.env): boolean {
+  return siteSurface(env) === "private";
+}
+
+/**
+ * Public builds leave `notes/` out. The flag checkouts the tree for a private build.
+ * It does not publish `/podcast/web-clips`.
  */
 export function includeKnowledgeNotes(env: NodeJS.ProcessEnv = process.env): boolean {
   return env.KNOWLEDGE_INCLUDE_NOTES === "1";
@@ -28,7 +42,8 @@ export function knowledgeSparsePaths(env: NodeJS.ProcessEnv = process.env): stri
   const custom = env.KNOWLEDGE_SPARSE_PATHS?.trim();
   if (custom) return custom.split(",").map((p) => p.trim()).filter(Boolean);
   const paths = ["content", "styles"];
-  if (includeKnowledgeNotes(env)) paths.push("notes");
+  if (includeKnowledgeNotes(env) || isPrivateSurface(env)) paths.push("notes");
+  if (isPrivateSurface(env)) paths.push("scripts/note");
   return paths;
 }
 

@@ -18,6 +18,7 @@ import {
 } from "../../../lib/capture/path";
 import { readCaptureFile, usesGithubCommit, writeCaptureFile } from "../../../lib/capture/commit";
 import { githubCaptureReady } from "../../../lib/capture/github";
+import { isPrivateSurface } from "../../../lib/repo-root";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -122,6 +123,7 @@ async function resolvePath(
 }
 
 export async function POST(req: Request) {
+  if (isPrivateSurface()) return new Response("Not found", { status: 404 });
   const denied = authorize(req);
   if (denied) return denied;
 
@@ -241,6 +243,7 @@ export async function POST(req: Request) {
 }
 
 export async function PATCH(req: Request) {
+  if (isPrivateSurface()) return new Response("Not found", { status: 404 });
   const denied = authorize(req);
   if (denied) return denied;
 

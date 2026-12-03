@@ -4,6 +4,8 @@ export {
   getContentRoot,
   getMonorepoRoot,
   includeKnowledgeNotes,
+  isPrivateSurface,
+  siteSurface,
   aiPodcastDir,
   notesDir,
   jukenDir,

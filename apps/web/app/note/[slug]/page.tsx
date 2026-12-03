@@ -9,6 +9,7 @@ import { loadNotePaste, loadNotePost, loadNotePosts } from "../../../lib/site/bl
 import { feedUrl, loadSiteConfig } from "../../../lib/site/config";
 import { sanitizePublicText } from "../../../lib/site/sanitize-content";
 import { mdocBodyForRender } from "../../../lib/site/strip-duplicate-title";
+import { isPrivateSurface } from "../../../lib/repo-root";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -17,6 +18,7 @@ export const dynamicParams = false;
 type Params = { slug: string };
 
 export function generateStaticParams() {
+  if (isPrivateSurface()) return [];
   return loadNotePosts().map((post) => ({ slug: post.slug }));
 }
 
@@ -27,6 +29,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 export default async function NotePostPage({ params }: { params: Promise<Params> }) {
+  if (isPrivateSurface()) notFound();
   const { slug } = await params;
   const post = loadNotePost(slug);
   if (!post) notFound();

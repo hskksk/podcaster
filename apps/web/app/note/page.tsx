@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { SiteShell } from "../../components/SiteShell";
-import { loadNotePosts } from "../../lib/site/blog";
+import { loadNotePosts, notePreviewEnabled } from "../../lib/site/blog";
 import { feedUrl, loadSiteConfig } from "../../lib/site/config";
+import { isPrivateSurface } from "../../lib/repo-root";
 import { noteHref } from "../../lib/site/sanitize-content";
 
 export const dynamic = "force-static";
@@ -11,6 +13,7 @@ export const revalidate = false;
 export const metadata: Metadata = { title: "note", robots: { index: false, follow: false } };
 
 export default function NoteIndexPage() {
+  if (isPrivateSurface() || !notePreviewEnabled()) notFound();
   const cfg = loadSiteConfig();
   const posts = loadNotePosts();
   return (

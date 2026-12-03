@@ -4,11 +4,13 @@ import { JukenSubjectGrid } from "../components/juken/JukenSubjectGrid";
 import { loadSiteConfig } from "../lib/site/config";
 import { loadPublicDocs } from "../lib/site/docs";
 import { articleHref } from "../lib/site/sanitize-content";
+import { forbidPrivateSurface } from "../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
 
 export default function PortalPage() {
+  forbidPrivateSurface();
   const cfg = loadSiteConfig();
   const docs = loadPublicDocs().slice(0, 3);
 
