@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  LABEL_COLORS,
+  labelColorIndex,
   listLead,
   listPage,
   listPageButtons,
@@ -45,6 +47,14 @@ test("a list page keeps fifty notes and clamps the page number", () => {
   assert.deepEqual(listPage(items, 9), items.slice(100));
   assert.deepEqual(listPageButtons(8, 15), [1, "gap", 7, 8, 9, "gap", 15]);
   assert.deepEqual(listPageButtons(1, 3), [1, 2, 3]);
+});
+
+test("a label keeps the same color across calls", () => {
+  assert.equal(LABEL_COLORS.length, 24);
+  assert.equal(labelColorIndex("実験"), labelColorIndex("実験"));
+  assert.equal(labelColorIndex("ＡＩ"), labelColorIndex("AI"));
+  assert.ok(labelColorIndex("マイアイデア・気づき") < LABEL_COLORS.length);
+  assert.equal(labelColorIndex("実験"), 23);
 });
 
 test("incremental search requires every term, across title, tags, and lead", () => {

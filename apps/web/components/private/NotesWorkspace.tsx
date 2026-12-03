@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent as KeyEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent as KeyEvent, type ReactNode } from "react";
 import {
   countTags,
   filterTitle,
   groupNotes,
+  LABEL_COLORS,
+  labelColorIndex,
   LIST_PAGE_SIZE,
   listLead,
   listPage,
@@ -149,8 +151,7 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
     terms.length === 0
       ? pool
       : pool.filter((note) => noteMatchesQuery(hay.get(note.slug) ?? "", terms));
-  const grouped = active?.kind === "list" && active.filter.kind === "all" && terms.length === 0;
-  const ordered = grouped ? groupNotes(hits).flatMap((group) => group.notes) : hits;
+  const ordered = hits;
   const listKey = `${active?.id ?? ""}\0${query}`;
   const [pageState, setPageState] = useState({ key: listKey, page: 1 });
   if (pageState.key !== listKey) setPageState({ key: listKey, page: 1 });
@@ -158,10 +159,6 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
   const pages = listPageCount(ordered.length);
   const currentPage = Math.min(page, pages);
   const pageNotes = listPage(ordered, currentPage);
-  const categoryCount = new Map<string, number>();
-  if (grouped) {
-    for (const note of hits) categoryCount.set(note.category, (categoryCount.get(note.category) ?? 0) + 1);
-  }
   useEffect(() => {
     setCursor(0);
   }, [currentPage]);
@@ -432,30 +429,17 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
                 <h1 className="font-serif text-3xl text-fg">{routeNote.title}</h1>
                 <p className="mt-3 text-sm text-muted-fg">
                   {routeNote.date ? <time dateTime={routeNote.date}>{routeNote.date}</time> : null}
-                  {routeNote.date ? " · " : null}
-                  <button
-                    type="button"
-                    onClick={() => showList({ kind: "category", value: routeNote.category })}
-                    className="hover:text-fg hover:underline"
-                  >
-                    {routeNote.category}
-                  </button>
-                  {routeNote.kind ? ` · ${routeNote.kind}` : null}
+                  {routeNote.date && routeNote.kind ? " · " : null}
+                  {routeNote.kind || null}
                 </p>
-                {routeNote.tags.length > 0 ? (
-                  <div className="mt-3 flex flex-wrap gap-1.5">
-                    {routeNote.tags.map((tag) => (
-                      <button
-                        key={tag}
-                        type="button"
-                        onClick={() => showList({ kind: "tag", value: tag })}
-                        className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-fg hover:text-fg"
-                      >
-                        {tag}
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {routeNote.category ? (
+                    <LabelChip name={routeNote.category} onClick={() => showList({ kind: "category", value: routeNote.category })} />
+                  ) : null}
+                  {routeNote.tags.map((tag) => (
+                    <LabelChip key={tag} name={tag} onClick={() => showList({ kind: "tag", value: tag })} />
+                  ))}
+                </div>
                 {httpUrl(routeNote.url) ? (
                   <p className="mt-4 break-all text-sm">
                     <a href={httpUrl(routeNote.url)!} target="_blank" rel="noreferrer" className="text-muted-fg">
@@ -478,28 +462,6 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
                     <p className="text-muted-fg">ノートはまだありません。</p>
                   ) : hits.length === 0 ? (
                     <p className="text-muted-fg">該当するノートはありません。</p>
-                  ) : grouped ? (
-                    <div className="space-y-10">
-                      {groupNotes(pageNotes).map((group) => (
-                        <section key={group.category}>
-                          <h2 className="mb-2 font-serif text-xl text-fg">
-                            <button
-                              type="button"
-                              onClick={() => showList({ kind: "category", value: group.category })}
-                              className="hover:underline"
-                            >
-                              {group.category}
-                            </button>
-                            <span className="ml-2 text-sm text-muted-fg">{categoryCount.get(group.category) ?? group.notes.length}</span>
-                          </h2>
-                          <ul>
-                            {group.notes.map((note) => (
-                              <NoteRow key={note.slug} note={note} onOpen={showNote} onTag={showList} />
-                            ))}
-                          </ul>
-                        </section>
-                      ))}
-                    </div>
                   ) : (
                     <ul>
                       {pageNotes.map((note, index) => (
@@ -618,6 +580,7 @@ function FilterNav(props: {
               <li key={entry.tag}>
                 <FilterButton
                   label={entry.tag}
+                  swatch={entry.tag}
                   count={entry.count}
                   pressed={pressed({ kind: "tag", value: entry.tag })}
                   onClick={() => props.onShow({ kind: "tag", value: entry.tag })}
@@ -645,6 +608,7 @@ function FilterNav(props: {
               <li key={group.category}>
                 <FilterButton
                   label={group.category}
+                  swatch={group.category}
                   count={group.notes.length}
                   pressed={pressed({ kind: "category", value: group.category })}
                   onClick={() => props.onShow({ kind: "category", value: group.category })}
@@ -658,7 +622,13 @@ function FilterNav(props: {
   );
 }
 
-function FilterButton(props: { label: string; count: number; pressed: boolean; onClick: () => void }) {
+function FilterButton(props: {
+  label: string;
+  count: number;
+  pressed: boolean;
+  onClick: () => void;
+  swatch?: string;
+}) {
   return (
     <button
       type="button"
@@ -669,8 +639,38 @@ function FilterButton(props: { label: string; count: number; pressed: boolean; o
         props.pressed ? "bg-muted font-medium text-fg" : "text-muted-fg hover:bg-muted/70 hover:text-fg",
       )}
     >
-      <span className="truncate">{props.label}</span>
+      <span className="flex min-w-0 items-center gap-2">
+        {props.swatch ? <LabelSwatch name={props.swatch} /> : null}
+        <span className="truncate">{props.label}</span>
+      </span>
       <span className="shrink-0 text-xs tabular-nums">{props.count}</span>
+    </button>
+  );
+}
+
+function labelStyle(name: string): CSSProperties {
+  const color = LABEL_COLORS[labelColorIndex(name)] ?? LABEL_COLORS[0];
+  return {
+    "--label-bg": color.bg,
+    "--label-fg": color.fg,
+    "--label-dark-bg": color.darkBg,
+    "--label-dark-fg": color.darkFg,
+  } as CSSProperties;
+}
+
+function LabelSwatch(props: { name: string }) {
+  return <span aria-hidden className="label-swatch size-2 shrink-0 rounded-full" style={labelStyle(props.name)} />;
+}
+
+function LabelChip(props: { name: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={props.onClick}
+      style={labelStyle(props.name)}
+      className="label-chip rounded-full px-2 py-0.5 text-xs hover:brightness-95"
+    >
+      {props.name}
     </button>
   );
 }
@@ -682,7 +682,7 @@ function NoteRow(props: {
   onOpen: (note: NoteCard) => void;
   onTag: (filter: ListFilter) => void;
 }) {
-  const meta = [props.note.date, props.note.category, props.note.kind].filter(Boolean).join(" · ");
+  const meta = [props.note.date, props.note.kind].filter(Boolean).join(" · ");
   return (
     <li id={props.hitId} className={cn("border-b border-border/70", props.highlighted && "bg-muted")}>
       <button type="button" onClick={() => props.onOpen(props.note)} className="block w-full py-3 text-left">
@@ -692,17 +692,16 @@ function NoteRow(props: {
           <span className="mt-1 block text-sm text-muted-fg">{listLead(props.note.text)}</span>
         ) : null}
       </button>
-      {props.note.tags.length > 0 ? (
+      {props.note.category || props.note.tags.length > 0 ? (
         <div className="flex flex-wrap gap-1 pb-3">
+          {props.note.category ? (
+            <LabelChip
+              name={props.note.category}
+              onClick={() => props.onTag({ kind: "category", value: props.note.category })}
+            />
+          ) : null}
           {props.note.tags.map((tag) => (
-            <button
-              key={tag}
-              type="button"
-              onClick={() => props.onTag({ kind: "tag", value: tag })}
-              className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-fg hover:text-fg"
-            >
-              {tag}
-            </button>
+            <LabelChip key={tag} name={tag} onClick={() => props.onTag({ kind: "tag", value: tag })} />
           ))}
         </div>
       ) : null}

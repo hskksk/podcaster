@@ -22,6 +22,17 @@ export const LIST_LEAD_LIMIT = 40;
 /** Notes shown on one list page. */
 export const LIST_PAGE_SIZE = 50;
 
+/** Stable label colors. Twenty-four hues, fixed in source, so a deploy does not reshuffle them. */
+export const LABEL_COLORS = Array.from({ length: 24 }, (_, index) => {
+  const hue = index * 15;
+  return {
+    bg: `hsl(${hue} 72% 86%)`,
+    fg: `hsl(${hue} 48% 26%)`,
+    darkBg: `hsl(${hue} 36% 20%)`,
+    darkFg: `hsl(${hue} 78% 84%)`,
+  };
+});
+
 export type NoteCard = {
   slug: string;
   title: string;
@@ -268,6 +279,16 @@ export function listPageButtons(page: number, pages: number): (number | "gap")[]
     out.push(n);
   }
   return out;
+}
+
+/** Same name always lands on the same palette entry. */
+export function labelColorIndex(label: string): number {
+  let hash = 2166136261;
+  for (const ch of label.normalize("NFKC")) {
+    hash ^= ch.codePointAt(0) ?? 0;
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % LABEL_COLORS.length;
 }
 
 export function countTags(notes: readonly NoteCard[]): { tag: string; count: number }[] {
