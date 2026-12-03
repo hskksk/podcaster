@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { JukenCrumbs, JukenShell } from "../../../../components/juken/JukenShell";
 import { courseKicker, findCourse, formatWeekLabel, loadJukenCourses } from "../../../../lib/juken/catalog";
+import { isPrivateSurface } from "../../../../lib/repo-root";
+import { forbidPrivateSurface } from "../../../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -11,6 +13,7 @@ export const dynamicParams = false;
 type Params = { school: string; course: string };
 
 export function generateStaticParams() {
+  if (isPrivateSurface()) return [];
   return loadJukenCourses().map((course) => ({ school: course.school, course: course.course }));
 }
 
@@ -22,6 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 export default async function JukenCoursePage({ params }: { params: Promise<Params> }) {
+  forbidPrivateSurface();
   const { school, course: courseId } = await params;
   const course = findCourse(school, courseId);
   if (!course) notFound();

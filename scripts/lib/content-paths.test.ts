@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { includeKnowledgeNotes, knowledgeSparsePaths } from "./content-paths.ts";
+import { includeKnowledgeNotes, isPrivateSurface, knowledgeSparsePaths, siteSurface } from "./content-paths.ts";
 
 test("public builds omit notes unless KNOWLEDGE_INCLUDE_NOTES=1", () => {
   assert.equal(includeKnowledgeNotes({}), false);
@@ -12,6 +12,19 @@ test("public builds omit notes unless KNOWLEDGE_INCLUDE_NOTES=1", () => {
     "content",
     "styles",
     "notes",
+  ]);
+});
+
+test("SITE_SURFACE=private checkouts notes and the note paste scripts", () => {
+  assert.equal(siteSurface({}), "public");
+  assert.equal(siteSurface({ SITE_SURFACE: "public" }), "public");
+  assert.equal(siteSurface({ SITE_SURFACE: "nope" }), "public");
+  assert.equal(isPrivateSurface({ SITE_SURFACE: "private" }), true);
+  assert.deepEqual(knowledgeSparsePaths({ SITE_SURFACE: "private" }), [
+    "content",
+    "styles",
+    "notes",
+    "scripts/note",
   ]);
 });
 

@@ -7,6 +7,8 @@ import { prepareMarkdoc } from "../../../lib/markdoc";
 import { loadSitePost, loadSitePosts } from "../../../lib/site/blog";
 import { feedUrl, loadSiteConfig } from "../../../lib/site/config";
 import { mdocBodyForRender } from "../../../lib/site/strip-duplicate-title";
+import { isPrivateSurface } from "../../../lib/repo-root";
+import { forbidPrivateSurface } from "../../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -15,6 +17,7 @@ export const dynamicParams = false;
 type Params = { slug: string };
 
 export function generateStaticParams() {
+  if (isPrivateSurface()) return [];
   return loadSitePosts().map((post) => ({ slug: post.slug }));
 }
 
@@ -25,6 +28,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 export default async function BlogPostPage({ params }: { params: Promise<Params> }) {
+  forbidPrivateSurface();
   const { slug } = await params;
   const post = loadSitePost(slug);
   if (!post) notFound();

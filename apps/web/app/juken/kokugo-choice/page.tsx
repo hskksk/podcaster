@@ -3,6 +3,7 @@ import Link from "next/link";
 import { JukenCrumbs, JukenShell } from "../../../components/juken/JukenShell";
 import { loadKokugoChoiceSets } from "../../../lib/juken/kokugo-choice/catalog";
 import { LEVEL_LABELS } from "../../../lib/juken/kokugo-choice/schema";
+import { forbidPrivateSurface } from "../../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default function KokugoChoiceIndexPage() {
+  forbidPrivateSurface();
   const sets = loadKokugoChoiceSets();
 
   return (

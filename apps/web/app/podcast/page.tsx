@@ -8,11 +8,13 @@ import { fetchArticleImageMap, imageForPublicDoc } from "../../lib/site/episode-
 import { feedUrl, loadSiteConfig } from "../../lib/site/config";
 import { loadPublicDocs } from "../../lib/site/docs";
 import { articleHref } from "../../lib/site/sanitize-content";
+import { forbidPrivateSurface } from "../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
 
 export default async function HomePage() {
+  forbidPrivateSurface();
   const cfg = loadSiteConfig();
   const docs = loadPublicDocs();
   const [audioMap, imageMap] = await Promise.all([

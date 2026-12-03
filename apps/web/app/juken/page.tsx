@@ -2,11 +2,13 @@ import Link from "next/link";
 import { JukenSubjectGrid } from "../../components/juken/JukenSubjectGrid";
 import { JukenShell } from "../../components/juken/JukenShell";
 import { CHARACTERS } from "../../lib/juken/characters";
+import { forbidPrivateSurface } from "../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
 
 export default function JukenHomePage() {
+  forbidPrivateSurface();
   return (
     <JukenShell
       variant="home"

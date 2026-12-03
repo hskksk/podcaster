@@ -19,6 +19,8 @@ import { MarkdocArticleBody } from "../../../../components/MarkdocArticleBody";
 import { mdocBodyForRender } from "../../../../lib/site/strip-duplicate-title";
 import { prepareMarkdoc } from "../../../../lib/markdoc";
 import { textify } from "../../../../../../scripts/lib/mdoc";
+import { isPrivateSurface } from "../../../../lib/repo-root";
+import { forbidPrivateSurface } from "../../../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -27,6 +29,7 @@ export const dynamicParams = false;
 type Params = { slug: string };
 
 export async function generateStaticParams() {
+  if (isPrivateSurface()) return [];
   const docs = loadPublicDocs();
   if (docs.length === 0) {
     throw new Error(
@@ -64,6 +67,7 @@ export async function generateMetadata({
 }
 
 export default async function ArticlePage({ params }: { params: Promise<Params> }) {
+  forbidPrivateSurface();
   const { slug } = await params;
   const doc = loadPublicDoc(slug);
   if (!doc) notFound();

@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { DayCards } from "../../../../../components/juken/DayCards";
 import { JukenCrumbs, JukenShell } from "../../../../../components/juken/JukenShell";
 import { findCourse, findWeek, formatWeekLabel, loadJukenCourses } from "../../../../../lib/juken/catalog";
+import { isPrivateSurface } from "../../../../../lib/repo-root";
+import { forbidPrivateSurface } from "../../../../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -11,6 +13,7 @@ export const dynamicParams = false;
 type Params = { school: string; course: string; week: string };
 
 export function generateStaticParams() {
+  if (isPrivateSurface()) return [];
   return loadJukenCourses().flatMap((course) =>
     course.weeks.map((week) => ({ school: course.school, course: course.course, week: week.week })),
   );
@@ -27,6 +30,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 export default async function JukenWeekPage({ params }: { params: Promise<Params> }) {
+  forbidPrivateSurface();
   const { school, course: courseId, week } = await params;
   const course = findCourse(school, courseId);
   const found = findWeek(school, courseId, week);

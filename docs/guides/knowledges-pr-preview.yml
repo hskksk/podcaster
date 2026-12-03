@@ -13,6 +13,8 @@
 # Vars (knowledges repo):
 #   VERCEL_PROJECT_NAME — Vercel project slug (Settings → General → Project Name)
 #   VERCEL_SCOPE_SLUG   — team slug or Hobby username (Account → Username)
+#   VERCEL_PRIVATE_PROJECT_NAME — optional. When set, the PR comment also
+#     includes the private project's preview URL.
 #
 # See docs/guides/knowledges-pr-preview.md in podcaster.
 
@@ -21,13 +23,12 @@ name: Knowledges PR → podcaster preview branch
 on:
   pull_request:
     types: [opened, synchronize, reopened, closed]
-    # The public preview build sparse-checkouts content/ and styles/ only.
-    # notes/ are fetched when KNOWLEDGE_INCLUDE_NOTES=1, which the public
-    # project does not set. Keep this list in sync with knowledgeSparsePaths()
-    # in hskksk/podcaster scripts/lib/content-paths.ts.
+    # Public builds omit notes/. The private project checkouts notes/ when
+    # SITE_SURFACE=private. Keep paths in sync with knowledgeSparsePaths().
     paths:
       - "content/**"
       - "styles/**"
+      - "notes/**"
       - ".github/workflows/knowledges-pr-preview.yml"
       - ".github/scripts/vercel-preview-url.mjs"
 
@@ -99,22 +100,46 @@ jobs:
           echo "Preview URL: $URL"
           echo "url=$URL" >> "$GITHUB_OUTPUT"
 
+      - name: Build private preview URL
+        id: private
+        env:
+          VERCEL_PRIVATE_PROJECT_NAME: ${{ vars.VERCEL_PRIVATE_PROJECT_NAME }}
+          VERCEL_SCOPE_SLUG: ${{ vars.VERCEL_SCOPE_SLUG }}
+          KNOWLEDGES_REF: ${{ github.head_ref }}
+        run: |
+          set -euo pipefail
+          if [ -z "${VERCEL_PRIVATE_PROJECT_NAME}" ]; then
+            echo "url=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          POD_BRANCH="${PREVIEW_PREFIX}/${KNOWLEDGES_REF}"
+          URL="$(node .github/scripts/vercel-preview-url.mjs \
+            --project "$VERCEL_PRIVATE_PROJECT_NAME" \
+            --scope "$VERCEL_SCOPE_SLUG" \
+            --branch "$POD_BRANCH")"
+          echo "Private preview URL: $URL"
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+
       - name: Comment on PR
         uses: actions/github-script@v7
         with:
           script: |
             const marker = "<!-- knowledges-vercel-preview -->";
             const url = "${{ steps.url.outputs.url }}";
+            const privateUrl = "${{ steps.private.outputs.url }}";
             const sha = "${{ github.event.pull_request.head.sha }}".slice(0, 7);
             const branch = "${{ github.head_ref }}";
-            const body = [
+            const lines = [
               marker,
               "**Vercel Preview** (branch URL; updates after the build on `knowledges-preview/" + branch + "` finishes)",
               "",
               url,
-              "",
-              "knowledges `" + branch + "` @ `" + sha + "`",
-            ].join("\n");
+            ];
+            if (privateUrl) {
+              lines.push("", "Private (Vercel Authentication):", "", privateUrl);
+            }
+            lines.push("", "knowledges `" + branch + "` @ `" + sha + "`");
+            const body = lines.join("\n");
             const { data: comments } = await github.rest.issues.listComments({
               owner: context.repo.owner,
               repo: context.repo.repo,

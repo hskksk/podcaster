@@ -31,6 +31,10 @@ export function noteHref(slug: string): string {
   return `/note/${encodeURIComponent(slug)}`;
 }
 
+export function noteDraftHref(slug: string): string {
+  return `/note-draft/${encodeURIComponent(slug)}`;
+}
+
 export function webClipHref(slug: string): string {
   return `/podcast/web-clips/${encodeURIComponent(slug)}`;
 }

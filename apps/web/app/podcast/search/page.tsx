@@ -3,6 +3,7 @@ import { PagefindSearch } from "../../../components/PagefindSearch";
 import { SiteShell } from "../../../components/SiteShell";
 import { feedUrl, loadSiteConfig } from "../../../lib/site/config";
 import { loadPublicDocs } from "../../../lib/site/docs";
+import { forbidPrivateSurface } from "../../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -13,6 +14,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SearchPage() {
+  forbidPrivateSurface();
   const cfg = loadSiteConfig();
   const docs = loadPublicDocs();
   const rss = feedUrl();

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JukenSearch } from "../../../components/juken/JukenSearch";
 import { JukenShell } from "../../../components/juken/JukenShell";
 import { formatWeekLabel, loadJukenCourses } from "../../../lib/juken/catalog";
+import { forbidPrivateSurface } from "../../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -11,6 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default function JukenSearchPage() {
+  forbidPrivateSurface();
   const items = loadJukenCourses().flatMap((course) =>
     course.weeks.flatMap((week) =>
       week.lessons.map((lesson) => ({

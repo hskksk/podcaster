@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CharacterProfiles } from "../../../components/juken/CharacterProfiles";
 import { JukenCrumbs, JukenShell } from "../../../components/juken/JukenShell";
 import { CHARACTERS } from "../../../lib/juken/characters";
+import { forbidPrivateSurface } from "../../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -14,6 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default function JukenCharactersPage() {
+  forbidPrivateSurface();
   return (
     <JukenShell variant="characters">
       <JukenCrumbs items={[{ href: "/juken", label: "ふしぎ旅" }, { label: "ぬいぐるみ" }]} />

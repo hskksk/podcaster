@@ -4,6 +4,8 @@ import { ChoiceDrill } from "../../../../components/juken/kokugo-choice/ChoiceDr
 import { JukenCrumbs, JukenShell } from "../../../../components/juken/JukenShell";
 import { drillIndexHref } from "../../../../lib/juken/kokugo-choice/load";
 import { findKokugoChoiceSet, loadKokugoChoiceSets } from "../../../../lib/juken/kokugo-choice/catalog";
+import { isPrivateSurface } from "../../../../lib/repo-root";
+import { forbidPrivateSurface } from "../../../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -12,6 +14,7 @@ export const dynamicParams = false;
 type Params = { set: string };
 
 export function generateStaticParams() {
+  if (isPrivateSurface()) return [];
   return loadKokugoChoiceSets().map((set) => ({ set: set.id }));
 }
 
@@ -23,6 +26,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 }
 
 export default async function KokugoChoiceSetPage({ params }: { params: Promise<Params> }) {
+  forbidPrivateSurface();
   const { set: setId } = await params;
   const set = findKokugoChoiceSet(setId);
   if (!set) notFound();

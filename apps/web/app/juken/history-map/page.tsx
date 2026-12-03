@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { HistoryMapApp } from "../../../components/juken/history-map/HistoryMapApp";
 import { JukenCrumbs, JukenShell } from "../../../components/juken/JukenShell";
 import { loadHistoryMapBundle } from "../../../lib/juken/history-map/load";
+import { forbidPrivateSurface } from "../../../lib/site/surface";
 
 export const dynamic = "force-static";
 export const revalidate = false;
@@ -23,6 +24,7 @@ export function generateMetadata(): Metadata {
 }
 
 export default function JukenHistoryMapPage() {
+  forbidPrivateSurface();
   const bundle = loadHistoryMapBundle();
   if (!bundle) notFound();
 
