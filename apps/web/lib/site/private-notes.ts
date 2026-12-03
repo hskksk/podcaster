@@ -38,8 +38,16 @@ export function loadPrivateNotes(): PrivateNote[] {
   return bundle().notes;
 }
 
+function decodeNoteSlug(slug: string): string {
+  try {
+    return decodeURIComponent(slug);
+  } catch {
+    return slug;
+  }
+}
+
 export function loadPrivateNote(slug: string): PrivateNote | null {
-  const decoded = decodeURIComponent(slug);
+  const decoded = decodeNoteSlug(slug);
   return loadPrivateNotes().find((note) => note.slug === decoded) ?? null;
 }
 

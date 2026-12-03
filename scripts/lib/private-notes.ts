@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -29,13 +30,54 @@ export const CATEGORY_ORDER = [
 ];
 
 const CONTROL = /[\0-\x1F\x7F]/;
+/** Raw `%` breaks decodeURIComponent. The rest cannot sit in one path segment. */
+const UNSAFE_IN_PATH = /[%#?\[\]{}<>\\^`|"\s]/g;
 
-/** Directory name is the URL slug. Unicode stays. Path separators do not. */
+/**
+ * Directory name becomes the URL slug. Unicode and emoji stay.
+ * Characters that cannot sit in one path segment become `_`, then runs of `_` collapse.
+ */
 export function noteDirSlug(dir: string): string | null {
   if (!dir || dir === "." || dir === "..") return null;
   if (dir.includes("/") || dir.includes("\\") || dir.includes("\0")) return null;
   if (CONTROL.test(dir)) return null;
-  return dir;
+  const slug = dir.replace(UNSAFE_IN_PATH, "_").replace(/_+/g, "_").replace(/^_|_$/g, "");
+  if (!slug || slug === "." || slug === "..") return null;
+  return slug;
+}
+
+export function decodeNoteSlug(slug: string): string {
+  try {
+    return decodeURIComponent(slug);
+  } catch {
+    return slug;
+  }
+}
+
+/** A directory whose name is already the slug keeps it. A transformed name that clashes gets a stable hash suffix. */
+export function assignNoteSlugs(dirs: readonly string[]): Map<string, string> {
+  const bases = dirs
+    .map((name) => ({ name, base: noteDirSlug(name) }))
+    .filter((item): item is { name: string; base: string } => item.base !== null)
+    .sort((a, b) => {
+      const exact = Number(a.name !== a.base) - Number(b.name !== b.base);
+      if (exact !== 0) return exact;
+      return a.name.localeCompare(b.name, "en");
+    });
+  const used = new Set<string>();
+  const assigned = new Map<string, string>();
+  for (const { name, base } of bases) {
+    let slug = base;
+    if (used.has(slug)) {
+      const hash = createHash("sha256").update(name).digest("hex").slice(0, 8);
+      slug = `${base}-${hash}`;
+      let n = 2;
+      while (used.has(slug)) slug = `${base}-${hash}-${n++}`;
+    }
+    used.add(slug);
+    assigned.set(name, slug);
+  }
+  return assigned;
 }
 
 function noteDate(attrs: Record<string, string>, slug: string): string {
@@ -57,12 +99,16 @@ function compareNotes(a: PrivateNote, b: PrivateNote): number {
 
 export function loadPrivateNotesFrom(dir: string): PrivateNote[] {
   if (!fs.existsSync(dir)) return [];
+  const names = fs
+    .readdirSync(dir, { withFileTypes: true })
+    .filter((entry) => entry.isDirectory())
+    .map((entry) => entry.name);
+  const slugs = assignNoteSlugs(names);
   const notes: PrivateNote[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (!entry.isDirectory()) continue;
-    const slug = noteDirSlug(entry.name);
+  for (const name of names) {
+    const slug = slugs.get(name);
     if (!slug) continue;
-    const indexPath = path.join(dir, entry.name, "index.mdoc");
+    const indexPath = path.join(dir, name, "index.mdoc");
     if (!fs.existsSync(indexPath)) continue;
     const source = fs.readFileSync(indexPath, "utf8");
     const { attrs } = parseFrontmatter(source);
@@ -74,7 +120,7 @@ export function loadPrivateNotesFrom(dir: string): PrivateNote[] {
       category: attrs.category?.trim() || UNCATEGORIZED,
       kind: attrs.kind?.trim() || "",
       source,
-      dir: path.join(dir, entry.name),
+      dir: path.join(dir, name),
       url: attrs.url?.trim() || undefined,
     });
   }
@@ -86,7 +132,7 @@ export function loadPrivateNotes(): PrivateNote[] {
 }
 
 export function loadPrivateNote(slug: string): PrivateNote | null {
-  const decoded = decodeURIComponent(slug);
+  const decoded = decodeNoteSlug(slug);
   return loadPrivateNotes().find((note) => note.slug === decoded) ?? null;
 }
 

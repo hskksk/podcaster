@@ -22,7 +22,7 @@ publicに `/note` と `/podcast/web-clips` は出さない。privateに `/podcas
 
 `notes/` はweb-clipだけではない。2026-12-03時点の作業ツリーでは727ディレクトリあり、memoが660、web-clipが55、ideaが5、researchが2である。一覧は1本のリストにせず、`category` で区切る。`category` が無いものは末尾の「未分類」に置く。`kind` は各行のラベルにする。
 
-ノートの本文は `/note/{slug}` に置く。ディレクトリ名が `juken` のノートは `/note/juken` になり、publicの `/juken` とは重ならない。`/note-draft` ともパスが違う。
+ノートの本文は `/note/{slug}` に置く。slug はディレクトリ名である。`%` `{` `}` `#` `?` のように、URLの1セグメントにそのまま置けない文字は `_` にし、連続する `_` は1つに畳む。同じ slug になるディレクトリが複数あるときは、名前がその slug と一致するものを残し、置き換えた方にハッシュを足す。ディレクトリ名が `juken` のノートは `/note/juken` になり、publicの `/juken` とは重ならない。`/note-draft` ともパスが違う。
 
 ## ビルド
 

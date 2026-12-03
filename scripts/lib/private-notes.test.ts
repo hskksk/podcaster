@@ -3,13 +3,24 @@ import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { groupPrivateNotes, loadPrivateNotesFrom, noteDirSlug } from "./private-notes.ts";
+import { assignNoteSlugs, groupPrivateNotes, loadPrivateNotesFrom, noteDirSlug } from "./private-notes.ts";
 
-test("note slugs keep unicode and reject path separators", () => {
+test("note slugs keep unicode and replace characters that break a path segment", () => {
   assert.equal(noteDirSlug("20260402_🧩_メモ"), "20260402_🧩_メモ");
   assert.equal(noteDirSlug("juken"), "juken");
+  assert.equal(
+    noteDirSlug("20260519_markdoc-preview_の_{%_d2_%}_タグ対応"),
+    "20260519_markdoc-preview_の_d2_タグ対応",
+  );
   assert.equal(noteDirSlug("../secret"), null);
   assert.equal(noteDirSlug("a/b"), null);
+  assert.equal(noteDirSlug("%"), null);
+});
+
+test("clashing directory names get distinct slugs", () => {
+  const assigned = assignNoteSlugs(["{%foo%}", "foo"]);
+  assert.equal(assigned.get("foo"), "foo");
+  assert.match(assigned.get("{%foo%}") ?? "", /^foo-[0-9a-f]{8}$/);
 });
 
 test("notes group by category and keep the directory name as the slug", () => {
