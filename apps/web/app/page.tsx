@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { permanentRedirect } from "next/navigation";
 import { Headphones } from "lucide-react";
 import { JukenSubjectGrid } from "../components/juken/JukenSubjectGrid";
 import { loadSiteConfig } from "../lib/site/config";
 import { loadPublicDocs } from "../lib/site/docs";
-import { NotesIndex } from "../components/private/NotesIndex";
 import { isPrivateSurface } from "../lib/repo-root";
 import { articleHref } from "../lib/site/sanitize-content";
 
@@ -11,7 +11,7 @@ export const dynamic = "force-static";
 export const revalidate = false;
 
 export default function PortalPage() {
-  if (isPrivateSurface()) return <NotesIndex />;
+  if (isPrivateSurface()) permanentRedirect("/note");
   const cfg = loadSiteConfig();
   const docs = loadPublicDocs().slice(0, 3);
 

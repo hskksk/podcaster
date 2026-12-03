@@ -12,15 +12,15 @@ Vercel Authenticationはプロジェクト単位で掛かる。公開ドメイ�
 | public | `/podcast` | `content/ai-podcast` |
 | public | `/juken` | `content/juken` |
 | public | `/blog` | `content/blog` のうち `channels.site: true` |
-| private | `/` | `notes/` の一覧。`category` ごとに分ける |
-| private | `/note` | 同じ一覧 |
-| private | `/note/{slug}` | `notes/{slug}` |
+| private | `/` | `/note` へ移す |
+| private | `/note` | ノートのワークスペース |
+| private | `/note/{slug}` | 同じワークスペースで、そのノートを開く |
 | private | `/note-draft` | `content/blog` のうち `channels.note: true` |
 | private | `/note-draft/{slug}` | 原稿と、note.comへ貼るMarkdown |
 
 publicに `/note` と `/podcast/web-clips` は出さない。privateに `/podcast`、`/juken`、`/blog`、`/api/capture` は出さない。
 
-`notes/` はweb-clipだけではない。2026-12-03時点の作業ツリーでは727ディレクトリあり、memoが660、web-clipが55、ideaが5、researchが2である。一覧は1本のリストにせず、`category` で区切る。`category` が無いものは末尾の「未分類」に置く。`kind` は各行のラベルにする。
+`notes/` はweb-clipだけではない。2026-12-03時点の作業ツリーでは727ディレクトリあり、memoが660、web-clipが55、ideaが5、researchが2である。一覧は `/note` のワークスペースに置く。左にタグと分類、上に検索、右側にタブがある。タブは「すべて」、タグまたは分類で絞った一覧、開いたノートである。「すべて」は検索語が空のとき `category` ごとに分け、無いものは末尾の「未分類」に置く。検索は入力のたびに絞る。空白で区切った語は、タイトル、本文の先頭、タグ、分類、`kind` のすべてに含まれるときだけ残る。`kind` は各行のラベルにする。開いているタブはブラウザに残り、次に開いたときも戻る。
 
 ノートの本文は `/note/{slug}` に置く。slug はディレクトリ名である。`%` `{` `}` `#` `?` のように、URLの1セグメントにそのまま置けない文字は `_` にし、連続する `_` は1つに畳む。同じ slug になるディレクトリが複数あるときは、名前がその slug と一致するものを残し、置き換えた方にハッシュを足す。ディレクトリ名が `juken` のノートは `/note/juken` になり、publicの `/juken` とは重ならない。`/note-draft` ともパスが違う。
 
