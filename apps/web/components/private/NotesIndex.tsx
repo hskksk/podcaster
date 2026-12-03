@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { groupPrivateNotes, loadPrivateNotes, type PrivateNote } from "../../lib/site/private-notes";
-import { noteHref } from "../../lib/site/sanitize-content";
+import { gardenHref } from "../../lib/site/sanitize-content";
 import { PrivateShell } from "./PrivateShell";
 
 function NoteRow(props: { note: PrivateNote }) {
   return (
     <li>
-      <Link href={noteHref(props.note.slug)} className="text-lg text-fg no-underline hover:underline">
+      <Link href={gardenHref(props.note.slug)} className="text-lg text-fg no-underline hover:underline">
         {props.note.title}
       </Link>
       <p className="text-sm text-muted-fg">
@@ -21,10 +21,10 @@ export function NotesIndex() {
   const count = groups.reduce((sum, group) => sum + group.notes.length, 0);
   return (
     <PrivateShell>
-      <h1 className="mb-2 font-serif text-3xl text-fg">ノート</h1>
+      <h1 className="mb-2 font-serif text-3xl text-fg">ガーデン</h1>
       <p className="mb-10 text-sm text-muted-fg">{count} 件</p>
       {groups.length === 0 ? (
-        <p className="text-muted-fg">ノートはまだありません。</p>
+        <p className="text-muted-fg">まだありません。</p>
       ) : (
         <div className="space-y-10">
           {groups.map((group) => (

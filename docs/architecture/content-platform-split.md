@@ -15,22 +15,22 @@
 | **`hskksk/podcaster`** | **public** | 配信基盤（Supabase / Edge / pgflow）、公開サイト用 Next.js、MCP / ops、CLI・TUI、型・マイグレーション、**公開用の設計ドキュメント** |
 | **`hskksk/knowledges`**（移行中は **`hskksk/blog`**） | **private** | 知識の **正本**（Markdoc）、Keystatic が commit する先、ポッドキャスト `podcast: queued` の検知、`ingest:queued` の書き戻し、（将来）Zenn / note 向け export |
 
-命名: GitHub リネームは後回し。**いまは `hskksk/blog` で `content/` + `notes/` を整備**し、完了後に `knowledges` へ改名する。
+命名: GitHub リネームは後回し。**いまは `hskksk/blog` で `content/` + `garden/` を整備**し、完了後に `knowledges` へ改名する。
 
 ### 1.1 変えない原則
 
 - 配信パイプライン（ingest → domain events → jobs → RSS）は **platform + Supabase** のまま
 - ingest は **本文を POST** するだけ（Edge は Git を読まない）
-- **notes の web-clips → content の ai-podcast**（または blog）への昇格は **copy + `promotedTo`**（`git mv` で履歴を切らない）
+- **garden の web-clips → content の ai-podcast**（または blog）への昇格は **copy + `promotedTo`**（`git mv` で履歴を切らない）
 - 公開サイトに載せる本文は **ビルド時にマークダウンを読む**（Vercel は platform デプロイ、本文は private をビルド時に取得）
 - **`content/`** = 公開・配信に載せうる完成物（サイト・ポッドキャスト・juken・ブログ）  
-- **`notes/`** = 非公開の下書き・クリップ・調査メモ（昇格するまで ingest / 公開一覧に出さない）
+- **`garden/`** = 非公開の下書き・クリップ・調査メモ（昇格するまで ingest / 公開一覧に出さない）
 
 ---
 
 ## 2. private: `hskksk/knowledge` のディレクトリ構成（目標）
 
-`content/` は **種類ごとの階層**に分ける。執筆中・クリップは **`notes/`**（旧案の `draft/` は使わない）。
+`content/` は **種類ごとの階層**に分ける。執筆中・クリップは **`garden/`**（旧案の `draft/` は使わない）。
 
 ```text
 knowledge/                          # private
@@ -50,7 +50,7 @@ knowledge/                          # private
 │       ├── new-ai-podcast-article/
 │       ├── new-web-clip/
 │       └── new-blog/
-├── notes/                          # 非公開メモ（**フラット**。サブフォルダなし）
+├── garden/                         # 非公開メモ（**フラット**。サブフォルダなし）
 │   └── {slug}/
 │       ├── index.mdoc              # 既定。単体 .md も可
 │       └── …                       # 昇格前の添付（input 画像など）
@@ -70,16 +70,16 @@ knowledge/                          # private
 | AI podcast 記事 | `content/ai-podcast/{slug}/index.mdoc` | `/podcast/articles/[slug]` | ✅ 対象 |
 | Juken 物語 | `content/juken/**.mdoc` | `/juken` | ❌ 対象外 |
 | Blog | `content/blog/{slug}/index.mdoc` | `/blog`（新設）など | 任意（frontmatter） |
-| Web clip | `notes/{slug}/index.mdoc`（`kind: web-clip`） | 公開サイトには出さない。次の閲覧面は [public-private-sites.md](./public-private-sites.md) | ❌ 既定 none |
+| Web clip | `garden/{slug}/index.mdoc`（`kind: web-clip`） | 公開サイトには出さない。次の閲覧面は [public-private-sites.md](./public-private-sites.md) | ❌ 既定 none |
 
-既存 DB の `content_path` は移行 PR で **`content/docs/…` → `content/ai-podcast/…`**、**`content/web-clips/…` → `notes/web-clips/…`** に一括リマップする（または ingest_meta で両方を OR）。新規は新パスのみ。
+既存 DB の `content_path` は移行 PR で **`content/docs/…` → `content/ai-podcast/…`**、**`content/web-clips/…` → `garden/…`** に一括リマップする（または ingest_meta で両方を OR）。新規は新パスのみ。
 
 ### 2.2 Keystatic コレクション（案）
 
 | コレクション | `path` | 備考 |
 |--------------|--------|------|
 | AI Podcast Articles | `content/ai-podcast/*/` | 旧 `docs` |
-| Notes（Web clip 含む） | `notes/*/` | `kind` + `tags` で分類。旧 `content/web-clips` も同階層 |
+| Garden（Web clip 含む） | `garden/*/` | `kind` + `tags` で分類。旧 `content/web-clips` も同階層 |
 | Blog Posts | `content/blog/*/` | 新設 |
 
 `kind` 列挙例: `idea` \| `memo` \| `web-clip`。Capture 既定は `kind: web-clip`。
@@ -88,7 +88,7 @@ knowledge/                          # private
 
 ```text
 Capture / スキル
-    → notes/web-clips (podcast: none)
+    → garden/ (podcast: none)
             │ 整理・昇格（copy）
             ▼
     content/ai-podcast  or  content/blog (podcast: none | queued)
@@ -97,8 +97,8 @@ Capture / スキル
     ingest → Supabase → podcast: published
 ```
 
-- `notes/knowledges` から調査レポートを出すとき: **`content/ai-podcast` に copy**（`promotedTo` は clips 側と同様のメタでよい）
-- `notes/ideas` / `notes/memos` からブログを出すとき: **`content/blog` に copy**
+- `garden/` から調査レポートを出すとき: **`content/ai-podcast` に copy**（`promotedTo` は clips 側と同様のメタでよい）
+- `garden/` の idea / memo からブログを出すとき: **`content/blog` に copy**
 
 ### 2.4 `content/blog` の frontmatter（設計メモ）
 
@@ -118,7 +118,7 @@ distribution:
 externalUrl:
   zenn: https://zenn.dev/…
   note: https://note.com/…
-sourcePath: notes/memos/…   # 任意: 昇格元
+sourcePath: garden/…        # 任意: 昇格元
 ---
 ```
 
@@ -168,8 +168,8 @@ CONTENT_ROOT=.knowledge-checkout
 |------|------|
 | `--depth 1`（`KNOWLEDGE_DEPTH`） | 履歴なし。1 commit 分だけ |
 | `--filter=blob:none`（`KNOWLEDGE_FILTER_BLOBS=0` で OFF） | ツリー先まで blob を遅延取得し、sparse 外はほぼ取らない |
-| **sparse-checkout** | 既定は `content`, `styles`。`notes` は次の行のときだけ。`.agents/`, `.github/`, 大きな `scripts/` は取得しない |
-| `KNOWLEDGE_INCLUDE_NOTES=1` | この値のとき `notes/` を checkout する。`/podcast/web-clips` は焼かない。非公開面は `SITE_SURFACE=private`（[public-private-sites.md](./public-private-sites.md)） |
+| **sparse-checkout** | 既定は `content`, `styles`。`garden` と `notes` は次の行のときだけ。`.agents/`, `.github/`, 大きな `scripts/` は取得しない |
+| `KNOWLEDGE_INCLUDE_GARDEN=1` | この値のとき `garden/` と `notes/` を checkout する。`/podcast/web-clips` は焼かない。非公開面は `SITE_SURFACE=private`（[public-private-sites.md](./public-private-sites.md)） |
 | `KNOWLEDGE_SPARSE_PATHS` | カンマ区切りで上書き（例: `content/ai-podcast,content/juken` のみ） |
 | `KNOWLEDGE_CHECKOUT_METHOD=archive` | Git なし tarball 1 本（sparse 不可・リポ全体）。比較用 |
 
@@ -192,7 +192,7 @@ CONTENT_ROOT=.knowledge-checkout
 
 - ポッドキャスト wiki: `content/ai-podcast`
 - Juken: `content/juken`
-- Notes: `notes/`。公開ビルドは checkout しない。非公開面のパスは [public-private-sites.md](./public-private-sites.md)
+- Garden: `garden/`。公開ビルドは checkout しない。無いときは `notes/` を読む。非公開面のパスは [public-private-sites.md](./public-private-sites.md)
 - Blog: `content/blog`
 
 **`knowledge.lock.json`（任意）**: `{ "repo": "hskksk/knowledges", "ref": "main" }` のみ。`sha` は読まない（後方互換の残骸があれば警告）。特定コミットでビルドするときは Vercel Build の `KNOWLEDGE_GIT_REF` または `KNOWLEDGE_GIT_SHA`。
@@ -237,7 +237,7 @@ pnpm web:dev
 | 現行パス | 移行先 | 備考 |
 |----------|--------|------|
 | `content/docs/**` | `knowledge/content/ai-podcast/**` | ポッドキャスト wiki 正本 |
-| `content/web-clips/**` | `knowledge/notes/{slug}/**` + `kind: web-clip` | **content から notes へ（フラット）** |
+| `content/web-clips/**` | `knowledge/garden/{slug}/**` + `kind: web-clip` | **content から garden へ（フラット）** |
 | `content/keystatic-templates/**` | `knowledge/content/keystatic-templates/**` | テンプレ名を新コレクションに合わせる |
 | `chugaku-juken/**` | `knowledge/content/juken/**` | **`content/` 配下** |
 | `.github/workflows/ingest-queued.yml` | `knowledges/.github/workflows/` | ingest；`dispatch-podcaster-deploy.yml` が podcaster deploy を dispatch |
@@ -249,10 +249,10 @@ pnpm web:dev
 | 現行パス | 移行先 | 備考 |
 |----------|--------|------|
 | `articles/**/YYYY.md`（公開済み） | `knowledge/content/blog/{slug}/index.mdoc` | mdoc 化 |
-| `articles/**/input/**` | `knowledge/notes/memos/...` | 年別サブディレクトリは任意 |
-| `ideas/**` | `knowledge/notes/{slug}/` + `kind: idea` | |
-| `knowledges/**` | `knowledge/notes/{slug}/` + `tags: [survey, knowledge]` | wiki 化 → `content/ai-podcast` |
-| `articles/**/input/**` 等 | `knowledge/notes/{slug}/` + `kind: memo` | |
+| `articles/**/input/**` | `knowledge/garden/{slug}/` | 年別サブディレクトリは任意 |
+| `ideas/**` | `knowledge/garden/{slug}/` + `kind: idea` | |
+| `knowledges/**` | `knowledge/garden/{slug}/` + `tags: [survey, knowledge]` | wiki 化 → `content/ai-podcast` |
+| `articles/**/input/**` 等 | `knowledge/garden/{slug}/` + `kind: memo` | |
 | `styles/conversation_style/**` | 各 `content/blog/{slug}/` へ | |
 | リポ全体 | **`hskksk/knowledge` にマージ推奨** | blog 単体のまま submodule も可だが二重管理になりやすい |
 
@@ -266,8 +266,8 @@ pnpm web:dev
 
 | コンポーネント | 所有リポ | 接続 |
 |----------------|----------|------|
-| Keystatic | platform UI | commit → `hskksk/knowledge`（`content/*` と `notes/web-clips`） |
-| Capture 既定 | platform | **`notes/web-clips`**（`collection: web-clips` は論理名のまま、物理パスだけ変更） |
+| Keystatic | platform UI | commit → `hskksk/knowledge`（`content/*` と `garden/`） |
+| Capture 既定 | platform | **`garden/`**（`collection: web-clips` は論理名のまま、物理パスだけ変更） |
 | `ingest:queued` CI | **private** | `content/ai-podcast/**`（+ `content/blog/**` で queued なら） |
 | 公開 SSG | platform | Build 時 `KNOWLEDGE_*` で clone した作業コピーを読む |
 
@@ -277,10 +277,10 @@ pnpm web:dev
 
 ```
 Phase S0  knowledge リポ作成（§2 の空ディレクトリ）
-Phase S1  podcaster から ai-podcast / juken / notes/web-clips へ物理移動
+Phase S1  podcaster から ai-podcast / juken / garden/ へ物理移動
 Phase S2  knowledge checkout + パス追随（web, scripts, Capture）。Vercel Secrets
 Phase S3  ingest-queued を knowledges へ + DB content_path バックフィル（完了）
-Phase S4  blog 統合 + notes/{ideas,knowledges,memos}
+Phase S4  blog 統合 + garden/
 Phase S5  blog 配信（channels）+ Zenn export
 ```
 
@@ -291,7 +291,7 @@ S1 と S2 は同一メンテナンスウィンドウ推奨。
 ## 7. 未決定事項
 
 1. private リポ名: `knowledge` 新設 vs `blog` 拡張リネーム  
-2. `kind: web-clip` の notes を公開サイトにゲート付きで見せるか  
+2. `kind: web-clip` の garden を公開サイトにゲート付きで見せるか  
 3. `tags` の正規化（許可リストを CI に置くか）  
 4. ingest スクリプト共有: vendored vs パッケージ
 
@@ -299,6 +299,6 @@ S1 と S2 は同一メンテナンスウィンドウ推奨。
 
 ## 8. 関連ドキュメント
 
-- [pkm-migration.md](./pkm-migration.md) — コレクション 2 つは **論理名**（wiki=ai-podcast、clips=notes/web-clips）として読み替え
+- [pkm-migration.md](./pkm-migration.md) — コレクション 2 つは **論理名**（wiki=ai-podcast、clips=garden）として読み替え
 - [pkm-next.md](./pkm-next.md)
 - Juken README: `hskksk/knowledges` の `content/juken/README.md`

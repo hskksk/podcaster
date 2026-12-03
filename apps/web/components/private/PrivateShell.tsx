@@ -9,7 +9,7 @@ export function PrivateShell(props: { children: ReactNode; width?: "wide" | "art
       <header className="border-b border-border/70 bg-surface/85">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <Link href="/" className="font-serif text-lg font-semibold text-fg no-underline">
-            ノート
+            ガーデン
           </Link>
           <nav className="flex items-center gap-1" aria-label="非公開">
             <Link

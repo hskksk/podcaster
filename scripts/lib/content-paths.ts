@@ -9,7 +9,9 @@ import path from "node:path";
 
 export const AI_PODCAST_REL = "content/ai-podcast";
 export const LEGACY_DOCS_REL = "content/docs";
-export const NOTES_REL = "notes";
+export const GARDEN_REL = "garden";
+/** Previous garden directory. Read when `garden/` is not in the checkout. */
+export const LEGACY_NOTES_REL = "notes";
 export const LEGACY_CLIPS_REL = "content/web-clips";
 export const BLOG_REL = "content/blog";
 export const JUKEN_REL = "content/juken";
@@ -30,11 +32,12 @@ export function isPrivateSurface(env: NodeJS.ProcessEnv = process.env): boolean 
 }
 
 /**
- * Public builds leave `notes/` out. The flag checkouts the tree for a private build.
+ * Public builds leave the garden out. The flag checkouts the tree for a private build.
  * It does not publish `/podcast/web-clips`.
+ * `KNOWLEDGE_INCLUDE_NOTES` is the previous name of the same flag.
  */
-export function includeKnowledgeNotes(env: NodeJS.ProcessEnv = process.env): boolean {
-  return env.KNOWLEDGE_INCLUDE_NOTES === "1";
+export function includeKnowledgeGarden(env: NodeJS.ProcessEnv = process.env): boolean {
+  return env.KNOWLEDGE_INCLUDE_GARDEN === "1" || env.KNOWLEDGE_INCLUDE_NOTES === "1";
 }
 
 /** Sparse paths for `pnpm knowledge:checkout`. Custom `KNOWLEDGE_SPARSE_PATHS` wins. */
@@ -42,13 +45,15 @@ export function knowledgeSparsePaths(env: NodeJS.ProcessEnv = process.env): stri
   const custom = env.KNOWLEDGE_SPARSE_PATHS?.trim();
   if (custom) return custom.split(",").map((p) => p.trim()).filter(Boolean);
   const paths = ["content", "styles"];
-  if (includeKnowledgeNotes(env) || isPrivateSurface(env)) paths.push("notes");
+  if (includeKnowledgeGarden(env) || isPrivateSurface(env)) {
+    paths.push(GARDEN_REL, LEGACY_NOTES_REL);
+  }
   if (isPrivateSurface(env)) paths.push("scripts/note");
   return paths;
 }
 
 const SAFE_PATH_RE =
-  /^(content\/(?:ai-podcast|docs|web-clips)|notes)\/[^/]+\/index\.mdoc$/;
+  /^(content\/(?:ai-podcast|docs|web-clips)|garden|notes)\/[^/]+\/index\.mdoc$/;
 
 export function assertSafeKnowledgePath(rel: string): boolean {
   if (rel.includes("..") || rel.includes("\\") || rel.includes("\0")) return false;
@@ -86,11 +91,16 @@ export function aiPodcastDir(): string {
   return path.join(root, LEGACY_DOCS_REL);
 }
 
-export function notesDir(): string {
-  const root = getContentRoot();
-  const next = path.join(root, NOTES_REL);
-  if (fs.existsSync(next)) return next;
-  return path.join(root, LEGACY_CLIPS_REL);
+/** `garden/` when present, otherwise `notes/`, otherwise the legacy clips tree. */
+export function resolveGardenRel(root = getContentRoot()): string {
+  if (fs.existsSync(path.join(root, GARDEN_REL))) return GARDEN_REL;
+  if (fs.existsSync(path.join(root, LEGACY_NOTES_REL))) return LEGACY_NOTES_REL;
+  if (fs.existsSync(path.join(root, LEGACY_CLIPS_REL))) return LEGACY_CLIPS_REL;
+  return GARDEN_REL;
+}
+
+export function gardenDir(): string {
+  return path.join(getContentRoot(), resolveGardenRel());
 }
 
 export function jukenDir(): string {
@@ -124,10 +134,8 @@ export function aiPodcastRelPrefix(): string {
   return LEGACY_DOCS_REL;
 }
 
-export function notesRelPrefix(): string {
-  const root = getContentRoot();
-  if (fs.existsSync(path.join(root, NOTES_REL))) return NOTES_REL;
-  return LEGACY_CLIPS_REL;
+export function gardenRelPrefix(): string {
+  return resolveGardenRel();
 }
 
 /** Repo-relative path for Capture / GitHub commits (knowledge repo). */
@@ -135,12 +143,18 @@ export function captureEntryPath(collection: "docs" | "web-clips", slug: string)
   if (collection === "docs") {
     return `${AI_PODCAST_REL}/${slug}/index.mdoc`;
   }
-  return `${NOTES_REL}/${slug}/index.mdoc`;
+  return `${gardenRelPrefix()}/${slug}/index.mdoc`;
 }
 
 export function collectionFromCapturePath(rel: string): "docs" | "web-clips" | null {
   if (rel.startsWith(`${AI_PODCAST_REL}/`) || rel.startsWith(`${LEGACY_DOCS_REL}/`)) return "docs";
-  if (rel.startsWith(`${NOTES_REL}/`) || rel.startsWith(`${LEGACY_CLIPS_REL}/`)) return "web-clips";
+  if (
+    rel.startsWith(`${GARDEN_REL}/`) ||
+    rel.startsWith(`${LEGACY_NOTES_REL}/`) ||
+    rel.startsWith(`${LEGACY_CLIPS_REL}/`)
+  ) {
+    return "web-clips";
+  }
   return null;
 }
 
@@ -160,7 +174,8 @@ export function queuedIngestWalkTargets(): QueuedWalkTarget[] {
   };
   add(AI_PODCAST_REL);
   add(LEGACY_DOCS_REL);
-  add(NOTES_REL);
+  add(GARDEN_REL);
+  add(LEGACY_NOTES_REL);
   add(LEGACY_CLIPS_REL);
   return out;
 }

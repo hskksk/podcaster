@@ -4,11 +4,12 @@ import {
   AI_PODCAST_REL,
   LEGACY_CLIPS_REL,
   LEGACY_DOCS_REL,
-  NOTES_REL,
+  GARDEN_REL,
+  LEGACY_NOTES_REL,
   assertSafeKnowledgePath,
   aiPodcastDir,
+  gardenDir,
   getContentRoot,
-  notesDir,
 } from "../../../scripts/lib/content-paths.js";
 
 export function assertSafeContentPath(rel: string): boolean {
@@ -80,9 +81,14 @@ function listLocalPaths(): string[] {
       if (fs.existsSync(path.join(getContentRoot(), p))) out.push(p);
     }
   }
-  const clipRoot = notesDir();
+  const clipRoot = gardenDir();
   if (fs.existsSync(clipRoot)) {
-    const rel = clipRoot.replace(/\\/g, "/").endsWith(`/${NOTES_REL}`) ? NOTES_REL : LEGACY_CLIPS_REL;
+    const norm = clipRoot.replace(/\\/g, "/");
+    const rel = norm.endsWith(`/${GARDEN_REL}`)
+      ? GARDEN_REL
+      : norm.endsWith(`/${LEGACY_NOTES_REL}`)
+        ? LEGACY_NOTES_REL
+        : LEGACY_CLIPS_REL;
     for (const ent of fs.readdirSync(clipRoot, { withFileTypes: true })) {
       if (!ent.isDirectory()) continue;
       const p = `${rel}/${ent.name}/index.mdoc`;

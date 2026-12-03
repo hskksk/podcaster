@@ -21,7 +21,7 @@ export function PrivateNoteArticle(props: { slug: string }) {
     <PrivateShell width="article">
       <p className="mb-8 text-sm">
         <Link href="/" className="text-muted-fg no-underline hover:text-fg">
-          ← ノート
+          ← ガーデン
         </Link>
       </p>
       <h1 className="mb-3 font-serif text-3xl text-fg">{note.title}</h1>

@@ -12,7 +12,7 @@ const server = new FastMCP({
 
 server.addTool({
   name: "search_docs",
-  description: "Search content/ai-podcast and notes Markdoc. Read-only.",
+  description: "Search content/ai-podcast and garden Markdoc. Read-only.",
   parameters: z.object({
     query: z.string().min(1).describe("Case-insensitive substring"),
   }),
@@ -33,7 +33,7 @@ server.addTool({
 
 server.addTool({
   name: "get_doc",
-  description: "Fetch one Markdoc file under content/ai-podcast or notes. Read-only.",
+  description: "Fetch one Markdoc file under content/ai-podcast or garden. Read-only.",
   parameters: z.object({
     path: z
       .string()
@@ -43,7 +43,7 @@ server.addTool({
   execute: async ({ path }) => {
     if (!assertSafeContentPath(path)) {
       throw new Error(
-        "path must be content/ai-podcast|content/docs|notes|content/web-clips/{slug}/index.mdoc",
+        "path must be content/ai-podcast|content/docs|garden|notes|content/web-clips/{slug}/index.mdoc",
       );
     }
     return await readMdoc(path);
@@ -77,7 +77,7 @@ server.addTool({
   execute: async ({ path }) => {
     if (!assertSafeContentPath(path)) {
       throw new Error(
-        "path must be content/ai-podcast|content/docs|notes|content/web-clips/{slug}/index.mdoc",
+        "path must be content/ai-podcast|content/docs|garden|notes|content/web-clips/{slug}/index.mdoc",
       );
     }
     const result = await capturePatch(path, "queued");

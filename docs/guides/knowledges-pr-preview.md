@@ -22,7 +22,7 @@
 3. **Repository variables**
    - `VERCEL_PROJECT_NAME` — Vercel → Project Settings → General → Project Name
    - `VERCEL_SCOPE_SLUG` — Hobby なら Account Username、Team なら team slug
-4. workflow は `content/`・`styles/`・`notes/` と workflow 自身の変更時に走ります。公開ビルドは `notes/` を checkout しません。非公開プロジェクトの変数 `VERCEL_PRIVATE_PROJECT_NAME` があるとき、PR コメントにそのプレビュー URL も書きます。`knowledgeSparsePaths()` を変えたら、workflow の `paths` も合わせて更新してください。
+4. workflow は `content/`・`styles/`・`garden/`・`notes/` と workflow 自身の変更時に走ります。公開ビルドは `garden/` と `notes/` を checkout しません。非公開プロジェクトの変数 `VERCEL_PRIVATE_PROJECT_NAME` があるとき、PR コメントにそのプレビュー URL も書きます。`knowledgeSparsePaths()` を変えたら、workflow の `paths` も合わせて更新してください。
 
 ## プレビュー URL
 
