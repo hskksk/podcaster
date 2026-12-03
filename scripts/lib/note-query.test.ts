@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   listLead,
+  listPage,
+  listPageButtons,
+  listPageCount,
   noteHaystack,
   noteMatchesQuery,
   noteSearchText,
@@ -30,6 +33,18 @@ test("a list row keeps a few dozen characters of the lead", () => {
   assert.equal([...text].length, 1500);
   assert.equal(listLead(text), `${"あ".repeat(40)}…`);
   assert.equal(listLead("短い書き出し"), "短い書き出し");
+});
+
+test("a list page keeps fifty notes and clamps the page number", () => {
+  const items = Array.from({ length: 120 }, (_, index) => index);
+  assert.equal(listPageCount(0), 1);
+  assert.equal(listPageCount(50), 1);
+  assert.equal(listPageCount(51), 2);
+  assert.deepEqual(listPage(items, 1), items.slice(0, 50));
+  assert.deepEqual(listPage(items, 3), items.slice(100));
+  assert.deepEqual(listPage(items, 9), items.slice(100));
+  assert.deepEqual(listPageButtons(8, 15), [1, "gap", 7, 8, 9, "gap", 15]);
+  assert.deepEqual(listPageButtons(1, 3), [1, 2, 3]);
 });
 
 test("incremental search requires every term, across title, tags, and lead", () => {

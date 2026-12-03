@@ -19,6 +19,9 @@ export const SEARCH_TEXT_LIMIT = 1500;
 /** Characters of that lead shown on a list row. */
 export const LIST_LEAD_LIMIT = 40;
 
+/** Notes shown on one list page. */
+export const LIST_PAGE_SIZE = 50;
+
 export type NoteCard = {
   slug: string;
   title: string;
@@ -237,6 +240,34 @@ export function listTabId(filter: ListFilter): string {
 
 export function noteTabId(slug: string): string {
   return `note:${slug}`;
+}
+
+export function listPageCount(total: number, size = LIST_PAGE_SIZE): number {
+  if (size <= 0 || total <= 0) return 1;
+  return Math.ceil(total / size);
+}
+
+export function listPage<T>(items: readonly T[], page: number, size = LIST_PAGE_SIZE): T[] {
+  const count = listPageCount(items.length, size);
+  const current = Math.min(Math.max(1, Math.floor(page) || 1), count);
+  const start = (current - 1) * size;
+  return items.slice(start, start + size);
+}
+
+/** Page numbers for a compact pager. A gap stands in for the skipped numbers. */
+export function listPageButtons(page: number, pages: number): (number | "gap")[] {
+  const total = Math.max(1, pages);
+  const current = Math.min(Math.max(1, Math.floor(page) || 1), total);
+  if (total <= 7) return Array.from({ length: total }, (_, index) => index + 1);
+  const marks = [1, total, current - 1, current, current + 1].filter((n) => n >= 1 && n <= total);
+  const unique = [...new Set(marks)].sort((a, b) => a - b);
+  const out: (number | "gap")[] = [];
+  for (const n of unique) {
+    const prev = out[out.length - 1];
+    if (typeof prev === "number" && n - prev > 1) out.push("gap");
+    out.push(n);
+  }
+  return out;
 }
 
 export function countTags(notes: readonly NoteCard[]): { tag: string; count: number }[] {

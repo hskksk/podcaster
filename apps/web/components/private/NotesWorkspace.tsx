@@ -8,7 +8,11 @@ import {
   countTags,
   filterTitle,
   groupNotes,
+  LIST_PAGE_SIZE,
   listLead,
+  listPage,
+  listPageButtons,
+  listPageCount,
   listTabId,
   noteHaystack,
   noteMatchesQuery,
@@ -73,6 +77,7 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
   routeSlugRef.current = routeSlug;
   const searchRef = useRef<HTMLInputElement>(null);
   const filtersRef = useRef<HTMLDetailsElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   const [state, setState] = useState<WorkspaceState>(() => initialWorkspace(routeSlug, props.notes));
   const [storageReady, setStorageReady] = useState(false);
@@ -144,9 +149,25 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
     terms.length === 0
       ? pool
       : pool.filter((note) => noteMatchesQuery(hay.get(note.slug) ?? "", terms));
+  const grouped = active?.kind === "list" && active.filter.kind === "all" && terms.length === 0;
+  const ordered = grouped ? groupNotes(hits).flatMap((group) => group.notes) : hits;
+  const listKey = `${active?.id ?? ""}\0${query}`;
+  const [pageState, setPageState] = useState({ key: listKey, page: 1 });
+  if (pageState.key !== listKey) setPageState({ key: listKey, page: 1 });
+  const page = pageState.key === listKey ? pageState.page : 1;
+  const pages = listPageCount(ordered.length);
+  const currentPage = Math.min(page, pages);
+  const pageNotes = listPage(ordered, currentPage);
+  const categoryCount = new Map<string, number>();
+  if (grouped) {
+    for (const note of hits) categoryCount.set(note.category, (categoryCount.get(note.category) ?? 0) + 1);
+  }
+  useEffect(() => {
+    setCursor(0);
+  }, [currentPage]);
   const showDropdown = searchFocused && active?.kind === "note" && terms.length > 0;
   const dropdownHits = hits.slice(0, DROPDOWN_LIMIT);
-  const keyboardHits = showDropdown ? dropdownHits : active?.kind === "list" && terms.length > 0 ? hits : [];
+  const keyboardHits = showDropdown ? dropdownHits : active?.kind === "list" && terms.length > 0 ? pageNotes : [];
   const safeCursor = keyboardHits.length === 0 ? 0 : Math.min(cursor, keyboardHits.length - 1);
 
   useEffect(() => {
@@ -162,6 +183,11 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
       return;
     }
     if (routeSlugRef.current) router.push("/garden", { scroll: false });
+  }
+
+  function goToPage(next: number) {
+    setPageState({ key: listKey, page: next });
+    scrollRef.current?.scrollTo({ top: 0 });
   }
 
   function showList(filter: ListFilter) {
@@ -224,7 +250,6 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
   const routeNote = routeSlug ? props.notes.find((note) => note.slug === routeSlug) : undefined;
   const missingRoute = Boolean(routeSlug && !routeNote);
   const showArticle = !missingRoute && active?.kind === "note" && active.slug === routeSlug && routeNote;
-  const grouped = active?.kind === "list" && active.filter.kind === "all" && terms.length === 0;
   const tags = countTags(props.notes);
   const untagged = props.notes.filter((note) => note.tags.length === 0).length;
   const categories = groupNotes(props.notes);
@@ -399,7 +424,7 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
               );
             })}
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
             {missingRoute ? (
               <div className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6">{props.children}</div>
             ) : showArticle && routeNote ? (
@@ -455,7 +480,7 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
                     <p className="text-muted-fg">該当するノートはありません。</p>
                   ) : grouped ? (
                     <div className="space-y-10">
-                      {groupNotes(hits).map((group) => (
+                      {groupNotes(pageNotes).map((group) => (
                         <section key={group.category}>
                           <h2 className="mb-2 font-serif text-xl text-fg">
                             <button
@@ -465,7 +490,7 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
                             >
                               {group.category}
                             </button>
-                            <span className="ml-2 text-sm text-muted-fg">{group.notes.length}</span>
+                            <span className="ml-2 text-sm text-muted-fg">{categoryCount.get(group.category) ?? group.notes.length}</span>
                           </h2>
                           <ul>
                             {group.notes.map((note) => (
@@ -477,7 +502,7 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
                     </div>
                   ) : (
                     <ul>
-                      {hits.map((note, index) => (
+                      {pageNotes.map((note, index) => (
                         <NoteRow
                           key={note.slug}
                           note={note}
@@ -489,6 +514,7 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
                       ))}
                     </ul>
                   )}
+                  <ListPager page={currentPage} pages={pages} total={ordered.length} onPage={goToPage} />
                 </div>
               </div>
             )}
@@ -496,6 +522,70 @@ export function NotesWorkspace(props: { notes: NoteCard[]; children?: ReactNode 
         </div>
       </div>
     </div>
+  );
+}
+
+function ListPager(props: { page: number; pages: number; total: number; onPage: (page: number) => void }) {
+  if (props.pages <= 1) return null;
+  const start = (props.page - 1) * LIST_PAGE_SIZE + 1;
+  const end = Math.min(props.total, props.page * LIST_PAGE_SIZE);
+  return (
+    <nav aria-label="ページ" className="mt-8 flex flex-wrap items-center justify-center gap-1">
+      <span className="mr-2 text-sm tabular-nums text-muted-fg">
+        {start}–{end} / {props.total}
+      </span>
+      <PagerButton label="前のページ" disabled={props.page <= 1} onClick={() => props.onPage(props.page - 1)}>
+        前へ
+      </PagerButton>
+      {listPageButtons(props.page, props.pages).map((item, index) =>
+        item === "gap" ? (
+          <span key={`gap-${index}`} className="px-1 text-sm text-muted-fg" aria-hidden>
+            …
+          </span>
+        ) : (
+          <PagerButton
+            key={item}
+            label={`${item}ページ`}
+            current={item === props.page}
+            onClick={() => props.onPage(item)}
+          >
+            {item}
+          </PagerButton>
+        ),
+      )}
+      <PagerButton
+        label="次のページ"
+        disabled={props.page >= props.pages}
+        onClick={() => props.onPage(props.page + 1)}
+      >
+        次へ
+      </PagerButton>
+    </nav>
+  );
+}
+
+function PagerButton(props: {
+  label: string;
+  disabled?: boolean;
+  current?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={props.label}
+      aria-current={props.current ? "page" : undefined}
+      disabled={props.disabled}
+      onClick={props.onClick}
+      className={cn(
+        "min-w-8 rounded-md px-2 py-1 text-sm",
+        props.current ? "bg-muted font-medium text-fg" : "text-muted-fg hover:bg-muted/70 hover:text-fg",
+        props.disabled && "pointer-events-none opacity-40",
+      )}
+    >
+      {props.children}
+    </button>
   );
 }
 
