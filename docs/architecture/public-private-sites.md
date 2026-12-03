@@ -13,7 +13,8 @@ Vercel Authenticationはプロジェクト単位で掛かる。公開ドメイ�
 | public | `/juken` | `content/juken` |
 | public | `/blog` | `content/blog` のうち `channels.site: true` |
 | private | `/` | `notes/` の一覧。`category` ごとに分ける |
-| private | `/{slug}` | `notes/{slug}` |
+| private | `/note` | 同じ一覧 |
+| private | `/note/{slug}` | `notes/{slug}` |
 | private | `/note-draft` | `content/blog` のうち `channels.note: true` |
 | private | `/note-draft/{slug}` | 原稿と、note.comへ貼るMarkdown |
 
@@ -21,7 +22,7 @@ publicに `/note` と `/podcast/web-clips` は出さない。privateに `/podcas
 
 `notes/` はweb-clipだけではない。2026-12-03時点の作業ツリーでは727ディレクトリあり、memoが660、web-clipが55、ideaが5、researchが2である。一覧は1本のリストにせず、`category` で区切る。`category` が無いものは末尾の「未分類」に置く。`kind` は各行のラベルにする。
 
-スラッグ `juken` のノートが1件ある。privateは `/juken` を持たないので、このノートは `/{slug}` に置ける。ノートのスラッグが取ってはいけないパスは `/note-draft` だけである。
+ノートの本文は `/note/{slug}` に置く。ディレクトリ名が `juken` のノートは `/note/juken` になり、publicの `/juken` とは重ならない。`/note-draft` ともパスが違う。
 
 ## ビルド
 
@@ -85,7 +86,7 @@ knowledgesのmainへのpushで、次のプロジェクトだけを再ビルド�
 ## 実装順
 
 1. podcasterに `SITE_SURFACE` を入れる。publicではprivateのルートを生成せず、`/note` をpublicから外す。公開プロジェクトの見た目は変えない。
-2. privateの一覧、`/{slug}`、`/note-draft` を足す。貼り付け文は `buildPaste` の結果と一致させる。
+2. privateの一覧、`/note/{slug}`、`/note-draft` を足す。貼り付け文は `buildPaste` の結果と一致させる。
 3. Vercelにprivateプロジェクトを作り、認証を先に有効にしてからデプロイする。公開URLに `notes/` の本文が無いことを確認する。
 4. knowledgesにprivate用のdeploy hookを足す。`notes/**` のpull requestでもpreviewブランチを更新し、privateのプレビューURLをコメントする。
 5. `/note-draft` で貼り付けを確認したあと、`distribute-note.yml` のブランチ配送と `note-published-writeback.yml` を止める。
