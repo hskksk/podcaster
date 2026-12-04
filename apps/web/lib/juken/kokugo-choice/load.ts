@@ -13,7 +13,8 @@ const SET_DIR = /^(\d{4})-(\d{2})-(\d{2})-(\d{2})$/;
 const QUESTION_FILE = /^(q\d{2})\.json$/;
 const INTERLUDE_FILE = /^(intro|after-q\d{2})\.mdoc$/;
 /** ぬいぐるみの一人称は自分の名前。ほかの一人称は使わない。 */
-const FORBIDDEN_FIRST_PERSON = /ぼく|僕|わたし|私|おれ|俺/;
+/** 「たおれ」など動詞語幹との誤検知を避けるため「おれ」は見ない（ぬいぐるみが一人称で使う想定なし） */
+const FORBIDDEN_FIRST_PERSON = /ぼく|僕|わたし|私|俺/;
 
 /** 問題のあいだに挟む、ぬいぐるみたちの休けい。`intro` は最初の問題の前、`qNN` はその問題のあと。 */
 export type Interlude = {
