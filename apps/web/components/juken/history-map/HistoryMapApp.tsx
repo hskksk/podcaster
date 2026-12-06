@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { buildFigureIndex } from "../../../lib/juken/history-map/figures";
 import { landPolygons, project } from "../../../lib/juken/history-map/geo";
+import { buildNotationIndex } from "../../../lib/juken/history-map/notation";
 import { maskText, shuffleQuizFields, type QuizField } from "../../../lib/juken/history-map/quiz";
 import { formatYear } from "../../../lib/juken/history-map/formatYear";
 import { currentEvent, eraLabel, laneName, visibleEvents } from "../../../lib/juken/history-map/selectors";
@@ -11,6 +12,7 @@ import type { HistoryAxis, HistoryEvent, HistoryMapBundle } from "../../../lib/j
 import { EventDetailCard } from "./EventDetailCard";
 import { FigureRichText } from "./FigureRichText";
 import { axesForView, HistoryMapFilters, RegionLegend, type AxisView } from "./HistoryMapFilters";
+import { NotationMark } from "./NotationNotes";
 import { QuizFieldValue } from "./QuizFieldValue";
 import { QuizModal } from "./QuizModal";
 import { QuizToggleButtons } from "./QuizToggleButtons";
@@ -61,9 +63,10 @@ function placePoint(
 type Props = { bundle: HistoryMapBundle };
 
 export function HistoryMapApp({ bundle }: Props) {
-  const { meta, events, wars, taxonomy, geo, boundaries, figures } = bundle;
+  const { meta, events, wars, taxonomy, geo, boundaries, figures, notation } = bundle;
   const landRings = useMemo(() => landPolygons(geo.land), [geo.land]);
   const figureIndex = useMemo(() => buildFigureIndex(figures), [figures]);
+  const notationIndex = useMemo(() => buildNotationIndex(notation), [notation]);
 
   const yearStops = meta.yearStops ?? [];
   const [year, setYear] = useState(meta.defaultYear);
@@ -541,6 +544,7 @@ export function HistoryMapApp({ bundle }: Props) {
                   quizRevealed={quizRevealed}
                   onOpenQuiz={openQuiz}
                   figureIndex={figureIndex}
+                  hasNote={notationIndex.has(e.title)}
                 />
               ))}
             </div>
@@ -578,6 +582,7 @@ export function HistoryMapApp({ bundle }: Props) {
                   quizRevealed={quizRevealed}
                   onOpenQuiz={openQuiz}
                   figureIndex={figureIndex}
+                  hasNote={notationIndex.has(e.title)}
                   style={{ gridColumn: col, gridRow: row }}
                 />,
               ];
@@ -609,7 +614,7 @@ export function HistoryMapApp({ bundle }: Props) {
         </div>
       );
     });
-  }, [axisColor, axisView, current, eventIndex, figureIndex, openQuiz, pick, qText, quizFields, quizMode, quizRevealed, taxonomy, visible, year]);
+  }, [axisColor, axisView, current, eventIndex, figureIndex, notationIndex, openQuiz, pick, qText, quizFields, quizMode, quizRevealed, taxonomy, visible, year]);
 
   useEffect(() => {
     if (mobileTab !== "t") return;
@@ -648,6 +653,7 @@ export function HistoryMapApp({ bundle }: Props) {
     eventIndex,
     onOpenQuiz: openQuiz,
     figureIndex,
+    notationIndex,
   };
 
   return (
@@ -827,6 +833,7 @@ function TimelineItem(props: {
   quizRevealed: Set<number>;
   onOpenQuiz: (index: number, mode: "q" | "a") => void;
   figureIndex: FigureIndex;
+  hasNote: boolean;
   style?: CSSProperties;
 }) {
   const {
@@ -843,6 +850,7 @@ function TimelineItem(props: {
     quizRevealed,
     onOpenQuiz,
     figureIndex,
+    hasNote,
     style,
   } = props;
   const col = axisColor(e.axis);
@@ -879,6 +887,7 @@ function TimelineItem(props: {
       <span className="hm-tg" style={{ background: col }}>
         {axLabel ?? taxonomyLabelFallback(e.axis)}
       </span>
+      {hasNote ? <NotationMark /> : null}
       {compact ? (
         <div className="hm-sm">📍{qt(e, e.place)}</div>
       ) : (
