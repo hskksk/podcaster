@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import yaml from "js-yaml";
 import { historyMapGeoPath, historyMapRenderPath, historyMapTopologyPath, jukenDir } from "../../../scripts/lib/content-paths";
+import { parseNotation } from "../lib/juken/history-map/notation";
 
 const root = path.join(jukenDir(), "history-map");
 const metaPath = path.join(root, "meta.yml");
@@ -70,6 +71,19 @@ if (fs.existsSync(figuresPath)) {
     }
   }
   console.log(`juken-history-map-check: figures ${Object.keys(figures).length}`);
+}
+
+const notationPath = path.join(root, "notation.json");
+if (fs.existsSync(notationPath)) {
+  const { notes, errors: notationErrors } = parseNotation(
+    JSON.parse(fs.readFileSync(notationPath, "utf8")),
+    events.map((e) => e.title),
+  );
+  for (const message of notationErrors) {
+    console.error(`juken-history-map-check: notation ${message}`);
+    errors++;
+  }
+  console.log(`juken-history-map-check: notation ${notes.length}`);
 }
 
 const knowledgesGeo = path.join(root, "geo.json");
