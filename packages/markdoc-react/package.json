@@ -50,7 +50,7 @@
     "prepublishOnly": "pnpm run build"
   },
   "dependencies": {
-    "@markdoc/markdoc": "^0.5.13"
+    "@markdoc/markdoc": "^0.7.0"
   },
   "peerDependencies": {
     "react": ">=18",
@@ -65,7 +65,7 @@
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "6.9.1",
     "@testing-library/react": "^16.3.1",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.0.4",
     "jsdom": "^27.4.0",

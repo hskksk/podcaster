@@ -19,18 +19,18 @@
   "dependencies": {
     "@hskksk/markdoc-react": "workspace:*",
     "@keystatic/core": "^0.6.10",
-    "@markdoc/markdoc": "^0.5.13",
-    "@markdoc/next.js": "^0.7.0",
+    "@markdoc/markdoc": "^0.7.0",
+    "@markdoc/next.js": "^0.9.0",
     "@octokit/rest": "^22.0.1",
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/typography": "^0.5.20",
-    "@terrastruct/d2": "0.1.33",
+    "@terrastruct/d2": "0.3.0",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
     "js-yaml": "^4.3.2",
-    "lucide-react": "^1.74.0",
+    "lucide-react": "^1.87.0",
     "mermaid": "11",
-    "next": "16.4.6",
+    "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shiki": "^4.6.0",
@@ -42,10 +42,10 @@
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.0.0",
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "pagefind": "^1.6.0",
-    "postcss": "^8.5.33",
+    "postcss": "^8.5.34",
     "typescript": "^7.0.2"
   }
 }
