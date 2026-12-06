@@ -1,7 +1,9 @@
 import { primaryFigureForWho, type FigureIndex } from "../../../lib/juken/history-map/figures";
+import type { ConfusionIndex } from "../../../lib/juken/history-map/confusions";
 import type { NotationIndex } from "../../../lib/juken/history-map/notation";
 import type { QuizField } from "../../../lib/juken/history-map/quiz";
 import type { HistoryAxis, HistoryEvent, HistoryMapBundle } from "../../../lib/juken/history-map/types";
+import { ConfusionMark, ConfusionNotes } from "./ConfusionNotes";
 import { FigurePortrait, FigureRichText } from "./FigureRichText";
 import { NotationMark, NotationNotes } from "./NotationNotes";
 import { QuizFieldValue } from "./QuizFieldValue";
@@ -19,6 +21,8 @@ export function EventDetailCard(props: {
   onOpenQuiz: (index: number, mode: "q" | "a") => void;
   figureIndex: FigureIndex;
   notationIndex: NotationIndex;
+  confusionIndex: ConfusionIndex;
+  onJumpToEvent?: (eventTitle: string) => void;
 }) {
   const {
     current,
@@ -33,6 +37,8 @@ export function EventDetailCard(props: {
     onOpenQuiz,
     figureIndex,
     notationIndex,
+    confusionIndex,
+    onJumpToEvent,
   } = props;
   if (!current) {
     return <div className="hm-card">この条件に合う出来事は、まだありません。スライダーを右へ動かそう。</div>;
@@ -44,10 +50,13 @@ export function EventDetailCard(props: {
   const showWhoInitial = !quizMode || revealed || quizField !== "who" ? current.who[0] : "?";
   const portrait = !quizMode || revealed || quizField !== "who" ? primaryFigureForWho(current.who, figureIndex) : null;
   const allNotes = notationIndex.get(current.title) ?? [];
+  const allConfusions = confusionIndex.get(current.title) ?? [];
   // A note names the variants of the title, year or person, so it waits until the quiz is answered.
   const notes = !quizMode || revealed ? allNotes : [];
+  const confusions = !quizMode || revealed ? allConfusions : [];
+  const cardExtra = notes.length || confusions.length;
   return (
-    <div className={`hm-card${notes.length ? " hm-card--notes" : ""}`}>
+    <div className={`hm-card${cardExtra ? " hm-card--notes" : ""}`}>
       <div className="hm-h">
         {portrait ? (
           <FigurePortrait fig={portrait} accent={col} />
@@ -77,6 +86,7 @@ export function EventDetailCard(props: {
               onOpenQuiz={onOpenQuiz}
             />
             {allNotes.length ? <NotationMark /> : null}
+            {allConfusions.length ? <ConfusionMark /> : null}
           </b>
           <div className="hm-mut">
             {qText(current, current.place)}　／　
@@ -102,6 +112,7 @@ export function EventDetailCard(props: {
       {current.axis === "w" && wars[current.title] ? (
         <div className="hm-mut">◆＝戦った主な人物のいた場所(赤と青は敵どうし)／点線の丸＝戦いのあった範囲</div>
       ) : null}
+      <ConfusionNotes eventTitle={current.title} pairs={confusions} onJumpToEvent={onJumpToEvent} />
       <NotationNotes notes={notes} />
     </div>
   );

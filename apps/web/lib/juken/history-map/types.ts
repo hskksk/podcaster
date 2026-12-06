@@ -100,6 +100,19 @@ export type NotationNote = {
   sources?: NotationSource[];
 };
 
+/** Easily confused pair (`confusions.json`). */
+export type ConfusionPair = {
+  id: string;
+  termA: string;
+  termB: string;
+  distinction: string;
+  hint: string;
+  /** Event titles that show this block. */
+  events: string[];
+  eventA?: string;
+  eventB?: string;
+};
+
 export type HistoryMapRegion = {
   name: string;
   color: string;
@@ -133,4 +146,5 @@ export type HistoryMapBundle = {
   boundaries: MapBoundaries;
   figures: Record<string, HistoryFigure>;
   notation: NotationNote[];
+  confusions: ConfusionPair[];
 };

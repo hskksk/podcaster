@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { buildFigureIndex } from "../../../lib/juken/history-map/figures";
 import { landPolygons, project } from "../../../lib/juken/history-map/geo";
+import { buildConfusionIndex } from "../../../lib/juken/history-map/confusions";
 import { buildNotationIndex } from "../../../lib/juken/history-map/notation";
 import { maskText, shuffleQuizFields, type QuizField } from "../../../lib/juken/history-map/quiz";
 import { formatYear } from "../../../lib/juken/history-map/formatYear";
@@ -12,6 +13,7 @@ import type { HistoryAxis, HistoryEvent, HistoryMapBundle } from "../../../lib/j
 import { EventDetailCard } from "./EventDetailCard";
 import { FigureRichText } from "./FigureRichText";
 import { axesForView, HistoryMapFilters, RegionLegend, type AxisView } from "./HistoryMapFilters";
+import { ConfusionMark } from "./ConfusionNotes";
 import { NotationMark } from "./NotationNotes";
 import { QuizFieldValue } from "./QuizFieldValue";
 import { QuizModal } from "./QuizModal";
@@ -63,10 +65,12 @@ function placePoint(
 type Props = { bundle: HistoryMapBundle };
 
 export function HistoryMapApp({ bundle }: Props) {
-  const { meta, events, wars, taxonomy, geo, boundaries, figures, notation } = bundle;
+  const { meta, events, wars, taxonomy, geo, boundaries, figures, notation, confusions } = bundle;
   const landRings = useMemo(() => landPolygons(geo.land), [geo.land]);
   const figureIndex = useMemo(() => buildFigureIndex(figures), [figures]);
   const notationIndex = useMemo(() => buildNotationIndex(notation), [notation]);
+  const confusionIndex = useMemo(() => buildConfusionIndex(confusions), [confusions]);
+  const eventByTitle = useMemo(() => new Map(events.map((e) => [e.title, e])), [events]);
 
   const yearStops = meta.yearStops ?? [];
   const [year, setYear] = useState(meta.defaultYear);
@@ -111,6 +115,14 @@ export function HistoryMapApp({ bundle }: Props) {
     setManualMap(false);
     setMobileTab("map");
   }, []);
+
+  const jumpToEventTitle = useCallback(
+    (title: string) => {
+      const target = eventByTitle.get(title);
+      if (target) pick(target);
+    },
+    [eventByTitle, pick],
+  );
 
   const selectMobileTab = useCallback((next: MobileTab) => {
     setMobileTab((cur) => (next === cur && next !== "map" ? "map" : next));
@@ -545,6 +557,7 @@ export function HistoryMapApp({ bundle }: Props) {
                   onOpenQuiz={openQuiz}
                   figureIndex={figureIndex}
                   hasNote={notationIndex.has(e.title)}
+                  hasConfusion={confusionIndex.has(e.title)}
                 />
               ))}
             </div>
@@ -583,6 +596,7 @@ export function HistoryMapApp({ bundle }: Props) {
                   onOpenQuiz={openQuiz}
                   figureIndex={figureIndex}
                   hasNote={notationIndex.has(e.title)}
+                  hasConfusion={confusionIndex.has(e.title)}
                   style={{ gridColumn: col, gridRow: row }}
                 />,
               ];
@@ -614,7 +628,7 @@ export function HistoryMapApp({ bundle }: Props) {
         </div>
       );
     });
-  }, [axisColor, axisView, current, eventIndex, figureIndex, notationIndex, openQuiz, pick, qText, quizFields, quizMode, quizRevealed, taxonomy, visible, year]);
+  }, [axisColor, axisView, confusionIndex, current, eventIndex, figureIndex, notationIndex, openQuiz, pick, qText, quizFields, quizMode, quizRevealed, taxonomy, visible, year]);
 
   useEffect(() => {
     if (mobileTab !== "t") return;
@@ -654,6 +668,8 @@ export function HistoryMapApp({ bundle }: Props) {
     onOpenQuiz: openQuiz,
     figureIndex,
     notationIndex,
+    confusionIndex,
+    onJumpToEvent: jumpToEventTitle,
   };
 
   return (
@@ -801,6 +817,7 @@ export function HistoryMapApp({ bundle }: Props) {
         events={events}
         quizFields={quizFields}
         quizRevealed={quizRevealed}
+        confusionIndex={confusionIndex}
         onClose={() => setQuizModal(null)}
         onReveal={(i) => setQuizRevealed((prev) => new Set(prev).add(i))}
         qText={qText}
@@ -834,6 +851,7 @@ function TimelineItem(props: {
   onOpenQuiz: (index: number, mode: "q" | "a") => void;
   figureIndex: FigureIndex;
   hasNote: boolean;
+  hasConfusion: boolean;
   style?: CSSProperties;
 }) {
   const {
@@ -851,6 +869,7 @@ function TimelineItem(props: {
     onOpenQuiz,
     figureIndex,
     hasNote,
+    hasConfusion,
     style,
   } = props;
   const col = axisColor(e.axis);
@@ -888,6 +907,7 @@ function TimelineItem(props: {
         {axLabel ?? taxonomyLabelFallback(e.axis)}
       </span>
       {hasNote ? <NotationMark /> : null}
+      {hasConfusion ? <ConfusionMark /> : null}
       {compact ? (
         <div className="hm-sm">📍{qt(e, e.place)}</div>
       ) : (
