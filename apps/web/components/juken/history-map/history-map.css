@@ -448,6 +448,12 @@
     overflow: auto;
   }
 
+  /* A notation note is meant to be read in full, so the card grows instead of scrolling. */
+  .history-map-app .hm-desktop-controls .hm-card--notes {
+    height: auto;
+    min-height: 11rem;
+  }
+
 }
 
 .history-map-app .hm-era-h {
@@ -947,4 +953,87 @@
     max-width: none;
     max-height: min(70dvh, calc(100dvh - var(--hm-top) - var(--hm-tab) - 24px));
   }
+}
+.history-map-app .hm-note-mark {
+  margin-left: 4px;
+  font-size: 0.85em;
+  font-weight: 400;
+}
+
+.history-map-app .hm-notes {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.history-map-app .hm-note {
+  border: 1px solid var(--hm-bd);
+  border-left: 4px solid #c78a1a;
+  border-radius: 8px;
+  background: var(--hm-bg);
+  padding: 8px 10px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.history-map-app .hm-note-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.history-map-app .hm-note-badge {
+  flex: none;
+  border-radius: 999px;
+  background: #c78a1a;
+  color: #fff;
+  padding: 0 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.history-map-app .hm-note-vs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.history-map-app .hm-note-vs li {
+  border: 1px solid var(--hm-bd);
+  border-radius: 6px;
+  background: var(--hm-card);
+  padding: 0 6px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.history-map-app .hm-note p {
+  margin: 6px 0 0;
+}
+
+.history-map-app .hm-note-src {
+  margin-top: 6px;
+  color: var(--hm-mut);
+  font-size: 11px;
+}
+
+.history-map-app .hm-note-src summary {
+  cursor: pointer;
+  width: fit-content;
+}
+
+.history-map-app .hm-note-src ul {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  list-style: disc;
+}
+
+.history-map-app .hm-note-src a {
+  color: inherit;
+  text-decoration: underline;
+  overflow-wrap: anywhere;
 }

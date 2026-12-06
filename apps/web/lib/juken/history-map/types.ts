@@ -86,6 +86,20 @@ export type HistoryFigure = {
   pageUrl?: string;
 };
 
+export type NotationSource = { title: string; url: string };
+
+/** A note on a notation variant or textbook revision (`notation.json`). */
+export type NotationNote = {
+  id: string;
+  term: string;
+  /** Spellings, names or years a learner may meet for this term. */
+  variants?: string[];
+  note: string;
+  /** Titles of the events this note is shown on. */
+  events: string[];
+  sources?: NotationSource[];
+};
+
 export type HistoryMapRegion = {
   name: string;
   color: string;
@@ -118,4 +132,5 @@ export type HistoryMapBundle = {
   topology?: HistoryMapTopology;
   boundaries: MapBoundaries;
   figures: Record<string, HistoryFigure>;
+  notation: NotationNote[];
 };

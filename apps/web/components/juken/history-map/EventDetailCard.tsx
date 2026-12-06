@@ -1,7 +1,9 @@
 import { primaryFigureForWho, type FigureIndex } from "../../../lib/juken/history-map/figures";
+import type { NotationIndex } from "../../../lib/juken/history-map/notation";
 import type { QuizField } from "../../../lib/juken/history-map/quiz";
 import type { HistoryAxis, HistoryEvent, HistoryMapBundle } from "../../../lib/juken/history-map/types";
 import { FigurePortrait, FigureRichText } from "./FigureRichText";
+import { NotationMark, NotationNotes } from "./NotationNotes";
 import { QuizFieldValue } from "./QuizFieldValue";
 
 export function EventDetailCard(props: {
@@ -16,9 +18,22 @@ export function EventDetailCard(props: {
   eventIndex: (e: HistoryEvent) => number;
   onOpenQuiz: (index: number, mode: "q" | "a") => void;
   figureIndex: FigureIndex;
+  notationIndex: NotationIndex;
 }) {
-  const { current, axisColor, qText, wars, taxonomy, quizMode, quizFields, quizRevealed, eventIndex, onOpenQuiz, figureIndex } =
-    props;
+  const {
+    current,
+    axisColor,
+    qText,
+    wars,
+    taxonomy,
+    quizMode,
+    quizFields,
+    quizRevealed,
+    eventIndex,
+    onOpenQuiz,
+    figureIndex,
+    notationIndex,
+  } = props;
   if (!current) {
     return <div className="hm-card">この条件に合う出来事は、まだありません。スライダーを右へ動かそう。</div>;
   }
@@ -28,8 +43,11 @@ export function EventDetailCard(props: {
   const revealed = quizRevealed.has(idx);
   const showWhoInitial = !quizMode || revealed || quizField !== "who" ? current.who[0] : "?";
   const portrait = !quizMode || revealed || quizField !== "who" ? primaryFigureForWho(current.who, figureIndex) : null;
+  const allNotes = notationIndex.get(current.title) ?? [];
+  // A note names the variants of the title, year or person, so it waits until the quiz is answered.
+  const notes = !quizMode || revealed ? allNotes : [];
   return (
-    <div className="hm-card">
+    <div className={`hm-card${notes.length ? " hm-card--notes" : ""}`}>
       <div className="hm-h">
         {portrait ? (
           <FigurePortrait fig={portrait} accent={col} />
@@ -58,6 +76,7 @@ export function EventDetailCard(props: {
               quizRevealed={revealed}
               onOpenQuiz={onOpenQuiz}
             />
+            {allNotes.length ? <NotationMark /> : null}
           </b>
           <div className="hm-mut">
             {qText(current, current.place)}　／　
@@ -83,6 +102,7 @@ export function EventDetailCard(props: {
       {current.axis === "w" && wars[current.title] ? (
         <div className="hm-mut">◆＝戦った主な人物のいた場所(赤と青は敵どうし)／点線の丸＝戦いのあった範囲</div>
       ) : null}
+      <NotationNotes notes={notes} />
     </div>
   );
 }
