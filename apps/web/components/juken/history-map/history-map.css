@@ -1037,3 +1037,60 @@
   text-decoration: underline;
   overflow-wrap: anywhere;
 }
+
+.history-map-app .hm-conf-mark {
+  margin-left: 2px;
+  font-size: 0.85em;
+  vertical-align: middle;
+}
+
+.history-map-app .hm-confusions {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.history-map-app .hm-conf {
+  padding: 8px 10px;
+  border: 1px solid color-mix(in srgb, var(--hm-fg) 18%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, #f59e0b 8%, var(--hm-card));
+}
+
+.history-map-app .hm-conf-h {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+
+.history-map-app .hm-conf-badge {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: color-mix(in srgb, #f59e0b 25%, transparent);
+}
+
+.history-map-app .hm-conf-dist {
+  margin: 4px 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.history-map-app .hm-conf-hint {
+  margin: 0 0 6px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.history-map-app .hm-conf-hint-l {
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.history-map-app .hm-conf-link {
+  font-size: 12px;
+  margin-top: 2px;
+}

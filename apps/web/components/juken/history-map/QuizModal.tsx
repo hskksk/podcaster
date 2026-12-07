@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { type ConfusionIndex, confusionQuizOptions } from "../../../lib/juken/history-map/confusions";
 import { formatYear } from "../../../lib/juken/history-map/formatYear";
 import type { HistoryEvent } from "../../../lib/juken/history-map/types";
 import { fieldValue, maskText, type QuizField } from "../../../lib/juken/history-map/quiz";
@@ -10,12 +11,13 @@ type Props = {
   events: HistoryEvent[];
   quizFields: QuizField[];
   quizRevealed: Set<number>;
+  confusionIndex: ConfusionIndex;
   onClose: () => void;
   onReveal: (index: number) => void;
   qText: (e: HistoryEvent, t: string) => string;
 };
 
-export function QuizModal({ modal, events, quizFields, quizRevealed, onClose, onReveal, qText }: Props) {
+export function QuizModal({ modal, events, quizFields, quizRevealed, confusionIndex, onClose, onReveal, qText }: Props) {
   const payload = useMemo(() => {
     if (!modal) return null;
     const e = events[modal.index];
@@ -58,6 +60,7 @@ export function QuizModal({ modal, events, quizFields, quizRevealed, onClose, on
             field={field}
             answer={ans}
             events={events}
+            confusionIndex={confusionIndex}
             onReveal={() => onReveal(index)}
             onClose={onClose}
           />
@@ -72,6 +75,7 @@ function QuizChoices(props: {
   field: QuizField;
   answer: string;
   events: HistoryEvent[];
+  confusionIndex: ConfusionIndex;
   onReveal: () => void;
   onClose: () => void;
 }) {
@@ -80,6 +84,13 @@ function QuizChoices(props: {
     const sc = (o: HistoryEvent) => Math.abs(o.year - props.event.year) + (o.axis === props.event.axis ? 0 : 25);
     const ops = [props.answer];
     const seen = new Set(ops);
+    for (const c of confusionQuizOptions(props.event.title, props.field, props.confusionIndex, props.answer)) {
+      if (!seen.has(c)) {
+        seen.add(c);
+        ops.push(c);
+        if (ops.length >= 4) break;
+      }
+    }
     for (const o of [...props.events].filter((x) => x !== props.event).sort((a, b) => sc(a) - sc(b))) {
       const v = fieldValue(o, props.field);
       if (!seen.has(v)) {
@@ -89,7 +100,7 @@ function QuizChoices(props: {
       }
     }
     return ops.sort(() => Math.random() - 0.5);
-  }, [props.answer, props.event, props.events, props.field]);
+  }, [props.answer, props.confusionIndex, props.event, props.events, props.field]);
 
   return (
     <>

@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import yaml from "js-yaml";
 import { historyMapGeoPath, historyMapRenderPath, historyMapTopologyPath, jukenDir } from "../../../scripts/lib/content-paths";
+import { parseConfusions } from "../lib/juken/history-map/confusions";
 import { parseNotation } from "../lib/juken/history-map/notation";
 
 const root = path.join(jukenDir(), "history-map");
@@ -73,11 +74,26 @@ if (fs.existsSync(figuresPath)) {
   console.log(`juken-history-map-check: figures ${Object.keys(figures).length}`);
 }
 
+const eventTitles = events.map((e) => e.title);
+
+const confusionsPath = path.join(root, "confusions.json");
+if (fs.existsSync(confusionsPath)) {
+  const { pairs, errors: confusionErrors } = parseConfusions(
+    JSON.parse(fs.readFileSync(confusionsPath, "utf8")),
+    eventTitles,
+  );
+  for (const message of confusionErrors) {
+    console.error(`juken-history-map-check: confusions ${message}`);
+    errors++;
+  }
+  console.log(`juken-history-map-check: confusions ${pairs.length}`);
+}
+
 const notationPath = path.join(root, "notation.json");
 if (fs.existsSync(notationPath)) {
   const { notes, errors: notationErrors } = parseNotation(
     JSON.parse(fs.readFileSync(notationPath, "utf8")),
-    events.map((e) => e.title),
+    eventTitles,
   );
   for (const message of notationErrors) {
     console.error(`juken-history-map-check: notation ${message}`);

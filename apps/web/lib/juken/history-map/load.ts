@@ -5,6 +5,7 @@ import path from "node:path";
 import yaml from "js-yaml";
 import { historyMapGeoPath, historyMapRenderPath, historyMapTopologyPath, jukenDir } from "../../repo-root";
 import { boundariesFromRender } from "./boundaries";
+import { parseConfusions } from "./confusions";
 import { parseNotation } from "./notation";
 import { buildYearStops, snapYearToStop } from "./yearStops";
 import type {
@@ -65,5 +66,7 @@ export function loadHistoryMapBundle(): HistoryMapBundle | null {
   const figures = fs.existsSync(figuresPath) ? readJson<Record<string, HistoryFigure>>(figuresPath) : {};
   const notationPath = path.join(root, "notation.json");
   const notation = fs.existsSync(notationPath) ? parseNotation(readJson<unknown>(notationPath)).notes : [];
-  return { meta, events, wars, taxonomy, geo, render, topology, boundaries, figures, notation };
+  const confusionsPath = path.join(root, "confusions.json");
+  const confusions = fs.existsSync(confusionsPath) ? parseConfusions(readJson<unknown>(confusionsPath)).pairs : [];
+  return { meta, events, wars, taxonomy, geo, render, topology, boundaries, figures, notation, confusions };
 }
