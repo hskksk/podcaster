@@ -1,5 +1,5 @@
 import Markdoc from '@markdoc/markdoc'
-import type {Config,Node,Schema} from '@markdoc/markdoc'
+import type {Config,Node,Schema} from '@markdoc/markdoc/dist/src/types.js'
 import {firstContentFence} from './blockSource'
 import type {Result} from '../visualization/validation'
 export function declarativeTag<T>(name:string,parse:(version:unknown,alt:unknown,source:unknown)=>Result<T>):Schema{

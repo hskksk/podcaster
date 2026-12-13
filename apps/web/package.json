@@ -14,7 +14,8 @@
     "markdoc:check-juken": "tsx scripts/juken-markdoc-check.ts",
     "juken:check-drills": "tsx scripts/juken-drills-check.ts",
     "juken:check-history-map": "tsx scripts/juken-history-map-check.ts",
-    "juken:drills-stats": "tsx scripts/juken-drills-stats.ts"
+    "juken:drills-stats": "tsx scripts/juken-drills-stats.ts",
+    "markdoc:check-chart-profile": "tsx scripts/chart-profile-check.ts"
   },
   "dependencies": {
     "@hskksk/markdoc-react": "workspace:*",
@@ -27,6 +28,8 @@
     "@terrastruct/d2": "0.1.33",
     "@vercel/analytics": "^2.0.1",
     "clsx": "^2.1.1",
+    "cytoscape": "^3.33.1",
+    "echarts": "^6.0.0",
     "js-yaml": "^4.3.2",
     "lucide-react": "^1.74.0",
     "mermaid": "11",
@@ -34,7 +37,10 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "shiki": "^4.6.0",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "vega": "^6.2.0",
+    "vega-embed": "^7.1.0",
+    "vega-lite": "^6.4.1"
   },
   "engines": {
     "node": "24.x"

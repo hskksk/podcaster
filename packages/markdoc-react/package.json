@@ -35,6 +35,11 @@
       "types": "./dist/section-visual/section-visual-server.d.ts",
       "import": "./dist/section-visual-server.js"
     },
+    "./process/server": {
+      "types": "./dist/process/server.d.ts",
+      "import": "./dist/process-server.js"
+    },
+    "./process/schema/v1.json": "./dist/process/process-v1.schema.json",
     "./styles.css": "./dist/markdoc.css",
     "./package.json": "./package.json"
   },

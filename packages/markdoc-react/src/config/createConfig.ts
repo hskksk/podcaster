@@ -1,4 +1,4 @@
-import type { Config } from '@markdoc/markdoc'
+import type { Config } from '@markdoc/markdoc/dist/src/types.js'
 import { builtinNodes, createFenceSchema } from './nodes'
 import { builtinTags } from './tags'
 import type { CreateMarkdocConfigOptions, MarkdocExtensions } from './types'

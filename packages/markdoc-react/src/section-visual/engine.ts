@@ -1,6 +1,7 @@
 import { ARTICLE_VISUAL_ENGINE, parseArticleVisualSpecV1 } from './parse-v1'
 import { ArticleVisualView } from './ArticleVisualView'
-import type { ArticleVisualSpecV1, VisualEngineDefinition } from './types'
+import type { ArticleVisualSpecV1 } from './types'
+import type { VisualEngineDefinition } from './engine-types'
 
 export const articleVisualEngine: VisualEngineDefinition<ArticleVisualSpecV1> = {
   id: ARTICLE_VISUAL_ENGINE,

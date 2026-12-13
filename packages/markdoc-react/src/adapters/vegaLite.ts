@@ -8,6 +8,7 @@ export interface VegaEmbedViewLike {
 
 export interface VegaEmbedResultLike {
   view: VegaEmbedViewLike
+  finalize?: () => void
 }
 
 export interface VegaEmbedLike {
@@ -66,7 +67,10 @@ export function createVegaLiteChartHandler(vegaEmbed: VegaEmbedLike): ChartHandl
     })
 
     const handle: VizHandle = {
-      dispose: () => result.view.finalize(),
+      dispose: () => {
+        if (result.finalize) result.finalize()
+        else result.view.finalize()
+      },
       resize: () => {
         const next = container.clientWidth
         if (next > 0) result.view.width?.(next)

@@ -16,7 +16,49 @@ function CalloutPreview(props: { type: "note" | "warning" | "error"; children?: 
   );
 }
 
+function VisualizationPreview({label,version,alt,children}:{label:string;version:string;alt:string;children?:React.ReactNode}) {
+  return <div style={{border:"1px dashed var(--ks-color-border, #888)",padding:12,borderRadius:8}}>
+    <strong>{label} · v{version}</strong><p>{alt}</p>
+    <p>JSON fence — preserve the payload; validate and preview before publishing.</p>
+    {children}
+  </div>;
+}
+
 export const markdocComponents = {
+  visual: wrapper({
+    label: "Semantic visualization",
+    schema: {
+      engine: fields.text({label:"Engine",defaultValue:"article-visual"}),
+      version: fields.text({label:"Version",defaultValue:"1"}),
+      alt: fields.text({label:"Alternative text"}),
+    },
+    ContentView: (props) => <VisualizationPreview label={props.value.engine} version={props.value.version} alt={props.value.alt}>{props.children}</VisualizationPreview>,
+  }),
+  graphics: wrapper({
+    label: "Graphics",
+    schema: {version: fields.text({label:"Version",defaultValue:"1"}),alt: fields.text({label:"Alternative text"})},
+    ContentView: (props) => <VisualizationPreview label="Graphics" version={props.value.version} alt={props.value.alt}>{props.children}</VisualizationPreview>,
+  }),
+  model: wrapper({
+    label: "Interactive model",
+    schema: {version: fields.text({label:"Version",defaultValue:"1"}),alt: fields.text({label:"Alternative text"})},
+    ContentView: (props) => <VisualizationPreview label="Model" version={props.value.version} alt={props.value.alt}>{props.children}</VisualizationPreview>,
+  }),
+  process: wrapper({
+    label: "Business process",
+    schema: {version: fields.text({label:"Version",defaultValue:"1"}),alt: fields.text({label:"Alternative text"})},
+    ContentView: (props) => <VisualizationPreview label="Process" version={props.value.version} alt={props.value.alt}>{props.children}</VisualizationPreview>,
+  }),
+  chart: wrapper({
+    label:"Chart",
+    schema:{engine:fields.select({label:"Engine",options:[{label:"ECharts",value:"echarts"},{label:"Vega-Lite",value:"vega-lite"}],defaultValue:"echarts"}),height:fields.text({label:"Height"}),source:fields.text({label:"Optional JSON source"})},
+    ContentView: (props) => <VisualizationPreview label={props.value.engine} version="JSON" alt="Restricted local-data chart">{props.children}</VisualizationPreview>,
+  }),
+  graph: wrapper({
+    label:"Graph",
+    schema:{engine:fields.text({label:"Engine",defaultValue:"cytoscape"}),height:fields.text({label:"Height"}),source:fields.text({label:"Optional JSON source"})},
+    ContentView: (props) => <VisualizationPreview label={props.value.engine} version="JSON" alt="Restricted local-data graph">{props.children}</VisualizationPreview>,
+  }),
   callout: wrapper({
     label: "Callout",
     schema: {

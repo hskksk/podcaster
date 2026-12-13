@@ -1,10 +1,11 @@
 import Markdoc from '@markdoc/markdoc'
-import type { Config, Node, Schema } from '@markdoc/markdoc'
+import type { Config, Node, Schema, ValidationError } from '@markdoc/markdoc/dist/src/types.js'
 import { firstContentFence, resolveBlockSource } from './blockSource'
 
 import { parseVisualSpec } from '../section-visual/parse-visual'
 
 import { declarativeTag } from './declarativeTag'
+import { readProcessTag } from '../process/authoring'
 import { parseGraphicsSpec } from '../graphics/schema'
 
 import { parseModelSpec } from '../model/schema'
@@ -125,6 +126,12 @@ export const graph: Schema = {
   },
 }
 
+function readVisualSource(node: Node): string | undefined {
+  const fence = firstContentFence(node)
+  const language = typeof fence?.attributes.language === 'string' ? fence.attributes.language.toLowerCase() : undefined
+  return node.children.length === 1 && language === 'json' ? fence?.attributes.content : undefined
+}
+
 export const visual: Schema = {
   render: 'Visual',
   attributes: {
@@ -134,13 +141,20 @@ export const visual: Schema = {
   },
   transform(node: Node, config: Config) {
     const attributes = node.transformAttributes(config)
-    const fence = firstContentFence(node)
-    const source = node.children.length === 1 && fence?.attributes.language === 'json'
-      ? fence.attributes.content : undefined
-    const result = parseVisualSpec(attributes.engine, attributes.version, attributes.alt, source)
+    const result = parseVisualSpec(attributes.engine, attributes.version, attributes.alt, readVisualSource(node))
     return new Tag('Visual', result.ok
       ? { visual: result.spec }
       : { alt: typeof attributes.alt === 'string' ? attributes.alt.slice(0, 240) : 'Diagram unavailable' }, [])
+  },
+  validate(node: Node, config: Config) {
+    const attributes = node.transformAttributes(config)
+    const result = parseVisualSpec(attributes.engine, attributes.version, attributes.alt, readVisualSource(node))
+    if (result.ok) return []
+    return result.issues.map((issue): ValidationError => ({
+      id: `visual-${issue.code}`,
+      level: 'error',
+      message: `${issue.path}: ${issue.message}`,
+    }))
   },
 }
 
@@ -148,7 +162,28 @@ export const graphics = declarativeTag('Graphics', parseGraphicsSpec)
 
 export const model = declarativeTag('Model', parseModelSpec)
 
+export const process: Schema = {
+  render: 'Process',
+  attributes: {
+    version: { type: String, required: true },
+    alt: { type: String, required: true },
+  },
+  transform(node, config) {
+    const { alt, result } = readProcessTag(node, config)
+    return new Tag('Process', result.ok ? { alt, spec: result.spec } : { alt }, [])
+  },
+  validate(node, config) {
+    const { result } = readProcessTag(node, config)
+    return (result.ok ? result.warnings : result.issues).map(issue => ({
+      id: `process-${issue.code}`,
+      level: issue.severity,
+      message: `${issue.path}: ${issue.message}`,
+    }))
+  },
+}
+
 export const builtinTags: Record<string, Schema> = {
+  process,
   callout,
   tabs,
   tab,
