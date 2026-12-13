@@ -1,0 +1,11 @@
+import assert from "node:assert/strict";
+import {safeECharts,safeVegaLite,safeCytoscape} from "../lib/markdoc/chart-profile";
+assert.equal(safeECharts(JSON.stringify({xAxis:{type:"category",data:["A"]},yAxis:{type:"value"},series:[{type:"bar",data:[1]}]})).series.length,1);
+assert.equal(safeVegaLite(JSON.stringify({data:{values:[{x:1,y:2}]},mark:"point",encoding:{x:{field:"x",type:"quantitative"},y:{field:"y",type:"quantitative"}}})).mark,"point");
+assert.equal(safeCytoscape(JSON.stringify({elements:[{data:{id:"a"}},{data:{id:"b"}},{data:{source:"a",target:"b"}}]})).elements.length,3);
+assert.throws(()=>safeECharts(JSON.stringify({series:[{type:"line",data:[1],symbol:"image://https://example.com"}]})));
+assert.throws(()=>safeVegaLite(JSON.stringify({data:{url:"https://example.com"},mark:"point",encoding:{}})));
+assert.throws(()=>safeVegaLite(JSON.stringify({data:{values:[]},mark:"image",encoding:{}})));
+assert.throws(()=>safeCytoscape(JSON.stringify({elements:[{data:{id:"a"}}],style:[{selector:"node",style:{"background-image":"https://example.com"}}]})));
+assert.throws(()=>safeCytoscape(JSON.stringify({elements:[{data:{source:"a",target:"b"}}]})));
+console.log("chart-profile-check: ok");
