@@ -15,6 +15,6 @@ PRs #33–#37 are still drafts: none has a review and their `check` / `build-and
 
 ## Verification state
 
-Package build and all 59 package tests pass. The `server` / `section-visual` entrypoints load in plain Node without React DOM, and `typecheck:web`, `markdoc:check-config`, `section-visuals:check`, and `juken:check-drills` pass. `markdoc:check-juken` and `juken:check-history-map` need the private `hskksk/knowledges` checkout via `CONTENT_ROOT`, which is unavailable here, so they are not verified.
+Package build and all 59 package tests pass. The `server` / `section-visual` entrypoints load in plain Node without React DOM, and `typecheck:web`, `markdoc:check-config`, and `section-visuals:check` pass. Content-dependent juken checks (`markdoc:check-juken`, `juken:check-history-map`) need the private `hskksk/knowledges` checkout via `CONTENT_ROOT`, which is unavailable here, so they are not verified.
 
 See [integration design](markdoc-declarative-visualization.md).
