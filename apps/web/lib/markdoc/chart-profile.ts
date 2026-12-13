@@ -4,13 +4,16 @@
  * Do not pass through arbitrary chart options, URLs or expression strings.
  */
 type Dict=Record<string,unknown>;
+const forbidden=["__proto__","constructor","prototype"];
+const unsafe=/<\/?[a-z][^>]*>|\b(?:javascript|vbscript)\s*:|\bdata\s*:\s*(?:text\/html|image\/|application\/)/i;
 function check(condition:unknown,message:string):asserts condition {if(!condition)throw new Error(message)}
 function obj(value:unknown,allowed:readonly string[],path:string):Dict{
  check(value!==null&&typeof value==="object"&&!Array.isArray(value),path+": expected object");
  const o=value as Dict;for(const k of Object.keys(o))check(allowed.includes(k),path+": unsupported field "+k);return o;
 }
 function arr(value:unknown,max:number,path:string):unknown[]{check(Array.isArray(value)&&value.length<=max,path+": invalid array");return value}
-function str(value:unknown,path:string,max=240):string{check(typeof value==="string"&&value.length<=max,path+": invalid string");return value}
+function str(value:unknown,path:string,max=240):string{check(typeof value==="string"&&value.length<=max,path+": invalid string");check(!unsafe.test(value),path+": unsafe text");return value}
+function ident(value:unknown,path:string):string{const s=str(value,path,64);check(!forbidden.includes(s),path+": reserved identifier");return s}
 function finite(value:unknown,path:string):number{check(typeof value==="number"&&Number.isFinite(value)&&Math.abs(value)<=1e100,path+": invalid number");return value}
 function choice<T extends string>(value:unknown,list:readonly T[],path:string):T{check(typeof value==="string"&&list.includes(value as T),path+": unsupported value");return value as T}
 function data(value:unknown):unknown{
@@ -21,7 +24,7 @@ function data(value:unknown):unknown{
 function parse(source:string):unknown{
  check(source.length<=65536&&new TextEncoder().encode(source).length<=65536,"Visualization JSON exceeds 64 KiB");
  const value:unknown=JSON.parse(source);
- const pending=[{value,depth:0}];while(pending.length){const p=pending.pop()!;check(p.depth<=8,"Visualization nesting limit");if(p.value&&typeof p.value==="object"){for(const [k,v] of Object.entries(p.value)){check(!["__proto__","constructor","prototype"].includes(k),"Forbidden key");pending.push({value:v,depth:p.depth+1})}}}
+ const pending=[{value,depth:0}];while(pending.length){const p=pending.pop()!;check(p.depth<=8,"Visualization nesting limit");check(typeof p.value!=="number"||Number.isFinite(p.value),"Non-finite number");if(p.value&&typeof p.value==="object"){for(const [k,v] of Object.entries(p.value)){check(!forbidden.includes(k),"Forbidden key");pending.push({value:v,depth:p.depth+1})}}}
  return value;
 }
 export function safeECharts(source:string){
@@ -37,7 +40,7 @@ const channels=["x","y","color","size","shape","column","row","opacity"] as cons
 export function safeVegaLite(source:string){
  const o=obj(parse(source),["title","data","mark","encoding","width","height"],"vega-lite");
  const d=obj(o.data,["values"],"data");
- const values=arr(d.values,500,"data.values").map(v=>{check(v!==null&&typeof v==="object"&&!Array.isArray(v),"Expected local data record");const entries=Object.entries(v);check(entries.length<=20,"Too many fields");return Object.fromEntries(entries.map(([k,x])=>{check(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(k),"Unsupported field name");return[k,data(x)]}))});
+ const values=arr(d.values,500,"data.values").map(v=>{check(v!==null&&typeof v==="object"&&!Array.isArray(v),"Expected local data record");const entries=Object.entries(v);check(entries.length<=20,"Too many fields");return Object.fromEntries(entries.map(([k,x])=>{check(/^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(k),"Unsupported field name");check(k!=="image","Reserved field name");return[k,data(x)]}))});
  const fields=new Set(values.flatMap(v=>Object.keys(v)));
  const enc=obj(o.encoding,channels,"encoding");
  const encoding=Object.fromEntries(Object.entries(enc).map(([key,v])=>{const e=obj(v,["field","type","title","aggregate","bin"],"encoding."+key);const field=str(e.field,"field",64);check(fields.has(field),"Unknown field");check(e.bin===undefined||typeof e.bin==="boolean","Unsupported bin");return[key,{field,type:choice(e.type,["quantitative","nominal","ordinal","temporal"] as const,"encoding.type"),...(e.title===undefined?{}:{title:str(e.title,"encoding.title")}),...(e.aggregate===undefined?{}:{aggregate:choice(e.aggregate,["mean","sum","min","max","median","count"] as const,"aggregate")}),...(e.bin===undefined?{}:{bin:e.bin})}]}));
@@ -46,7 +49,7 @@ export function safeVegaLite(source:string){
 }
 export function safeCytoscape(source:string){
  const o=obj(parse(source),["elements","layout"],"cytoscape");
- const elements=arr(o.elements,250,"elements").map(v=>{const e=obj(v,["data"],"element"),d=obj(e.data,["id","label","source","target"],"element.data");const id=d.id===undefined?undefined:str(d.id,"id",64);const label=d.label===undefined?undefined:str(d.label,"label");const source=d.source===undefined?undefined:str(d.source,"source",64),target=d.target===undefined?undefined:str(d.target,"target",64);check((source===undefined)===(target===undefined),"Edge endpoints must both exist");check(source!==undefined||!!id,"Node id required");return {data:{...(id===undefined?{}:{id}),...(label===undefined?{}:{label}),...(source===undefined?{}:{source,target})}}});
+ const elements=arr(o.elements,250,"elements").map(v=>{const e=obj(v,["data"],"element"),d=obj(e.data,["id","label","source","target"],"element.data");const id=d.id===undefined?undefined:ident(d.id,"id");const label=d.label===undefined?undefined:str(d.label,"label");const source=d.source===undefined?undefined:ident(d.source,"source"),target=d.target===undefined?undefined:ident(d.target,"target");check((source===undefined)===(target===undefined),"Edge endpoints must both exist");check(source!==undefined||!!id,"Node id required");return {data:{...(id===undefined?{}:{id}),...(label===undefined?{}:{label}),...(source===undefined?{}:{source,target})}}});
  const ids=elements.flatMap(e=>e.data.id===undefined?[]:[e.data.id]);check(new Set(ids).size===ids.length,"Duplicate id");
  const nodes=new Set(elements.filter(e=>e.data.source===undefined).map(e=>e.data.id));for(const e of elements)if(e.data.source!==undefined)check(nodes.has(e.data.source)&&nodes.has(e.data.target),"Unknown endpoint");
  const layout=o.layout===undefined?{}:obj(o.layout,["name","animate"],"layout");check(layout.animate===undefined||layout.animate===false,"Animation disabled");
