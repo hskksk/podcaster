@@ -1,4 +1,5 @@
-import type { SectionVisualEnvelope, VisualEngineDefinition } from './types'
+import type { SectionVisualEnvelope } from './types'
+import type { VisualEngineDefinition } from './engine-types'
 
 function AltFallback({ alt }: { alt: string }) {
   return (

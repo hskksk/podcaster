@@ -1,0 +1,1339 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$ref": "#/$defs/ProcessDocumentV1",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+    },
+    "ScopeRef": {
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "revision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "namespace",
+        "id",
+        "revision"
+      ],
+      "additionalProperties": false
+    },
+    "ElementRef": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "participant",
+            "lane",
+            "graph",
+            "node",
+            "edge",
+            "data",
+            "touchpoint",
+            "rule"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "additionalProperties": false
+    },
+    "Annotation": {
+      "type": "object",
+      "properties": {
+        "confidence": {
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ]
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+          },
+          "maxItems": 160,
+          "minItems": 0
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "confidence",
+        "evidenceIds"
+      ],
+      "additionalProperties": false
+    },
+    "EvidenceRef": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "source": {
+          "$ref": "#/$defs/ScopeRef"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "kind": {
+          "enum": [
+            "observation",
+            "inference",
+            "testimony",
+            "external",
+            "assumption"
+          ]
+        },
+        "status": {
+          "enum": [
+            "supported",
+            "contradicted",
+            "untested",
+            "unavailable",
+            "stale"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "id",
+        "source",
+        "label",
+        "kind",
+        "status"
+      ],
+      "additionalProperties": false
+    },
+    "Participant": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "annotation": {
+          "$ref": "#/$defs/Annotation"
+        },
+        "kind": {
+          "enum": [
+            "organization",
+            "team",
+            "role",
+            "person",
+            "system",
+            "external",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "Lane": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "annotation": {
+          "$ref": "#/$defs/Annotation"
+        },
+        "participantId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "participantId"
+      ],
+      "additionalProperties": false
+    },
+    "Graph": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "annotation": {
+          "$ref": "#/$defs/Annotation"
+        },
+        "completeness": {
+          "enum": [
+            "partial",
+            "declared-complete"
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "completeness"
+      ],
+      "additionalProperties": false
+    },
+    "Node": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "detail": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "annotation": {
+              "$ref": "#/$defs/Annotation"
+            },
+            "graphId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "laneId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "kind": {
+              "enum": [
+                "task"
+              ]
+            },
+            "execution": {
+              "enum": [
+                "human",
+                "system",
+                "ai",
+                "collaboration",
+                "unknown"
+              ]
+            },
+            "purpose": {
+              "enum": [
+                "work",
+                "decision",
+                "verification",
+                "wait"
+              ]
+            },
+            "ruleIds": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+              },
+              "maxItems": 80,
+              "minItems": 0
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "graphId",
+            "laneId",
+            "kind",
+            "execution",
+            "purpose"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "detail": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "annotation": {
+              "$ref": "#/$defs/Annotation"
+            },
+            "graphId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "laneId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "kind": {
+              "enum": [
+                "event"
+              ]
+            },
+            "phase": {
+              "enum": [
+                "start",
+                "end",
+                "intermediate",
+                "boundary"
+              ]
+            },
+            "trigger": {
+              "enum": [
+                "none",
+                "message",
+                "timer",
+                "error",
+                "signal",
+                "unknown"
+              ]
+            },
+            "attachedTo": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "interrupting": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "graphId",
+            "laneId",
+            "kind",
+            "phase",
+            "trigger"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "detail": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "annotation": {
+              "$ref": "#/$defs/Annotation"
+            },
+            "graphId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "laneId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "kind": {
+              "enum": [
+                "gateway"
+              ]
+            },
+            "gateway": {
+              "enum": [
+                "xor",
+                "and",
+                "or",
+                "event",
+                "unknown"
+              ]
+            },
+            "direction": {
+              "enum": [
+                "split",
+                "join"
+              ]
+            },
+            "pairId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "graphId",
+            "laneId",
+            "kind",
+            "gateway",
+            "direction"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "detail": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "annotation": {
+              "$ref": "#/$defs/Annotation"
+            },
+            "graphId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "laneId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "kind": {
+              "enum": [
+                "subprocess"
+              ]
+            },
+            "childGraphId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "execution": {
+              "enum": [
+                "human",
+                "system",
+                "ai",
+                "collaboration",
+                "unknown"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "graphId",
+            "laneId",
+            "kind",
+            "childGraphId",
+            "execution"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "detail": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "annotation": {
+              "$ref": "#/$defs/Annotation"
+            },
+            "graphId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "laneId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "kind": {
+              "enum": [
+                "unknown"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "graphId",
+            "laneId",
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "Edge": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "detail": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "annotation": {
+              "$ref": "#/$defs/Annotation"
+            },
+            "graphId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "from": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "kind": {
+              "enum": [
+                "sequence"
+              ]
+            },
+            "condition": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "default": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "graphId",
+            "from",
+            "to",
+            "kind"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240
+            },
+            "detail": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "annotation": {
+              "$ref": "#/$defs/Annotation"
+            },
+            "graphId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "from": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+            },
+            "kind": {
+              "enum": [
+                "message"
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "graphId",
+            "from",
+            "to",
+            "kind"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "DataObject": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "annotation": {
+          "$ref": "#/$defs/Annotation"
+        },
+        "kind": {
+          "enum": [
+            "record",
+            "table",
+            "document",
+            "message",
+            "store",
+            "unknown"
+          ]
+        },
+        "locator": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "grain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind"
+      ],
+      "additionalProperties": false
+    },
+    "Touchpoint": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "nodeId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "operation": {
+          "enum": [
+            "create",
+            "read",
+            "update",
+            "delete",
+            "none",
+            "unknown"
+          ]
+        },
+        "dataId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "annotation": {
+          "$ref": "#/$defs/Annotation"
+        }
+      },
+      "required": [
+        "id",
+        "nodeId",
+        "operation"
+      ],
+      "additionalProperties": false
+    },
+    "Rule": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "detail": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "annotation": {
+          "$ref": "#/$defs/Annotation"
+        },
+        "statement": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "subjectIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+          },
+          "maxItems": 120,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "statement",
+        "subjectIds"
+      ],
+      "additionalProperties": false
+    },
+    "ProcessModelV1": {
+      "type": "object",
+      "properties": {
+        "schemaVersion": {
+          "const": 1
+        },
+        "identity": {
+          "$ref": "#/$defs/ScopeRef"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "caption": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "basis": {
+          "enum": [
+            "observed",
+            "inferred",
+            "declared",
+            "illustrative",
+            "proposed"
+          ]
+        },
+        "scope": {
+          "type": "object",
+          "properties": {
+            "description": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "asOf": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "population": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            }
+          },
+          "required": [
+            "description"
+          ],
+          "additionalProperties": false
+        },
+        "rootGraphId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Participant"
+          },
+          "maxItems": 16,
+          "minItems": 1
+        },
+        "lanes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Lane"
+          },
+          "maxItems": 24,
+          "minItems": 1
+        },
+        "graphs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Graph"
+          },
+          "maxItems": 16,
+          "minItems": 1
+        },
+        "nodes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Node"
+          },
+          "maxItems": 120,
+          "minItems": 0
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Edge"
+          },
+          "maxItems": 240,
+          "minItems": 0
+        },
+        "dataObjects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DataObject"
+          },
+          "maxItems": 80,
+          "minItems": 0
+        },
+        "touchpoints": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Touchpoint"
+          },
+          "maxItems": 240,
+          "minItems": 0
+        },
+        "rules": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Rule"
+          },
+          "maxItems": 80,
+          "minItems": 0
+        },
+        "evidence": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/EvidenceRef"
+          },
+          "maxItems": 160,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "identity",
+        "title",
+        "basis",
+        "scope",
+        "rootGraphId",
+        "participants",
+        "lanes",
+        "graphs",
+        "nodes",
+        "edges",
+        "dataObjects",
+        "touchpoints",
+        "rules",
+        "evidence"
+      ],
+      "additionalProperties": false
+    },
+    "MetricObservation": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "target": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/ElementRef"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "enum": [
+                    "process"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+                }
+              },
+              "required": [
+                "kind",
+                "id"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "measure": {
+          "enum": [
+            "workDuration",
+            "waitDuration",
+            "elapsedDuration",
+            "cost",
+            "count",
+            "capacity",
+            "automationPotential",
+            "branchProbability",
+            "reworkRate",
+            "custom"
+          ]
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "value": {
+          "oneOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "basis": {
+          "enum": [
+            "observed",
+            "estimated",
+            "illustrative",
+            "scenario"
+          ]
+        },
+        "statistic": {
+          "enum": [
+            "total",
+            "mean",
+            "median",
+            "p95",
+            "rate",
+            "point"
+          ]
+        },
+        "scope": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "period": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            },
+            "to": {
+              "type": "string",
+              "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+            }
+          },
+          "required": [
+            "from",
+            "to"
+          ],
+          "additionalProperties": false
+        },
+        "denominator": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "sampleSize": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "caseGrain": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "evidenceIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+          },
+          "maxItems": 160,
+          "minItems": 0
+        },
+        "unknownReason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "id",
+        "target",
+        "measure",
+        "label",
+        "value",
+        "unit",
+        "basis",
+        "statistic",
+        "scope",
+        "evidenceIds"
+      ],
+      "additionalProperties": false
+    },
+    "MetricSet": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "$ref": "#/$defs/ScopeRef"
+        },
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "observations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MetricObservation"
+          },
+          "maxItems": 240,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "model",
+        "id",
+        "observations"
+      ],
+      "additionalProperties": false
+    },
+    "CaseTrace": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "model": {
+          "$ref": "#/$defs/ScopeRef"
+        },
+        "caseLabel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "completeness": {
+          "enum": [
+            "partial",
+            "complete"
+          ]
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+              },
+              "nodeId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 240
+              },
+              "at": {
+                "type": "string",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-]\\d{2}:\\d{2})$"
+              },
+              "after": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+                },
+                "maxItems": 300,
+                "minItems": 0
+              },
+              "evidenceIds": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+                },
+                "maxItems": 160,
+                "minItems": 0
+              }
+            },
+            "required": [
+              "id",
+              "label",
+              "evidenceIds"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 300,
+          "minItems": 0
+        },
+        "traversedEdgeIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+          },
+          "maxItems": 240,
+          "minItems": 0
+        }
+      },
+      "required": [
+        "id",
+        "model",
+        "caseLabel",
+        "completeness",
+        "events"
+      ],
+      "additionalProperties": false
+    },
+    "Comparison": {
+      "type": "object",
+      "properties": {
+        "mode": {
+          "enum": [
+            "revision",
+            "as-is-to-be"
+          ]
+        },
+        "baseline": {
+          "$ref": "#/$defs/ProcessModelV1"
+        },
+        "mappings": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "before": {
+                "$ref": "#/$defs/ElementRef"
+              },
+              "after": {
+                "$ref": "#/$defs/ElementRef"
+              }
+            },
+            "required": [
+              "before",
+              "after"
+            ],
+            "additionalProperties": false
+          },
+          "maxItems": 1024,
+          "minItems": 0
+        },
+        "note": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        }
+      },
+      "required": [
+        "mode",
+        "baseline"
+      ],
+      "additionalProperties": false
+    },
+    "ViewOptions": {
+      "type": "object",
+      "properties": {
+        "initial": {
+          "enum": [
+            "process",
+            "data",
+            "evidence",
+            "analysis",
+            "diff",
+            "trace"
+          ]
+        },
+        "enabled": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "process",
+              "data",
+              "evidence",
+              "analysis",
+              "diff",
+              "trace"
+            ]
+          },
+          "maxItems": 6,
+          "minItems": 1
+        },
+        "orientation": {
+          "enum": [
+            "top-down",
+            "left-right"
+          ]
+        },
+        "graphId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:@-]{0,63}$"
+        },
+        "showConfidence": {
+          "type": "boolean"
+        },
+        "showData": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "initial"
+      ],
+      "additionalProperties": false
+    },
+    "ProcessDocumentV1": {
+      "type": "object",
+      "properties": {
+        "model": {
+          "$ref": "#/$defs/ProcessModelV1"
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MetricSet"
+          },
+          "maxItems": 240,
+          "minItems": 0
+        },
+        "traces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CaseTrace"
+          },
+          "maxItems": 12,
+          "minItems": 0
+        },
+        "comparison": {
+          "$ref": "#/$defs/Comparison"
+        },
+        "view": {
+          "$ref": "#/$defs/ViewOptions"
+        }
+      },
+      "required": [
+        "model"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
