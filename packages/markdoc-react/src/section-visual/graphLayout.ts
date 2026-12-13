@@ -1,28 +1,14 @@
+import { wrapLabel } from '../visualization/geometry/text'
+import type { Point } from '../visualization/geometry/coordinates'
 import { layerNodes } from './flowLayers'
+
+export { wrapLabel }
+export type { Point }
 
 export type GraphNode = { id: string; label: string; detail?: string; emphasis?: boolean }
 export type GraphEdge = { from: string; to: string; label?: string }
-export type Point = { x: number; y: number }
 export type NodeBox = GraphNode & { x: number; y: number; width: number; height: number; lines: string[]; details: string[] }
 export type RoutedEdge = GraphEdge & { index: number; points: Point[]; badge?: Point }
-
-// Conservative, deterministic text bounds: no browser measurement or font-loading
-// dependency during SSR. CJK and wide Latin glyphs get a full em.
-export function wrapLabel(value: string, width: number, fontSize = 14): string[] {
-  const lines: string[] = []
-  for (const paragraph of value.split('\n')) {
-    let line = '', used = 0
-    for (const char of Array.from(paragraph)) {
-      const advance = (/^[a-z0-9.,:;!| ]$/i.test(char) && !/[MWmw]/.test(char)) ? fontSize * .78 : fontSize
-      if (line && used + advance > width) { lines.push(line.trimEnd()); line = ''; used = 0 }
-      if (!line && char === ' ') continue
-      line += char
-      used += advance
-    }
-    lines.push(line.trimEnd())
-  }
-  return lines
-}
 
 export function layoutFlow(nodes: GraphNode[], edges: GraphEdge[]) {
   const raw = layerNodes(nodes, edges)

@@ -5,6 +5,7 @@ export default defineConfig({
     index: 'src/index.ts',
     server: 'src/server.ts',
     'section-visual-server': 'src/section-visual/section-visual-server.ts',
+    'process-server': 'src/process/server.ts',
   },
   format: ['esm'],
   target: 'es2022',

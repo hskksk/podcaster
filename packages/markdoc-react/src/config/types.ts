@@ -1,4 +1,4 @@
-import type { Config, Schema } from '@markdoc/markdoc'
+import type { Config, Schema } from '@markdoc/markdoc/dist/src/types.js'
 
 export interface MarkdocExtensions {
   nodes?: Record<string, Schema>

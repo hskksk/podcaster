@@ -17,6 +17,13 @@ export const SPEC_TYPES = [
 
 export type ArticleVisualSpecType = (typeof SPEC_TYPES)[number];
 
+export type ArticleVisualSpecV1 = {
+  type: ArticleVisualSpecType;
+  title: string;
+  caption?: string;
+  [key: string]: unknown;
+};
+
 export const ICON_IDS = new Set([
   "person",
   "document",
@@ -270,6 +277,9 @@ export function validateArticleVisualSpecV1(spec: unknown, errors: string[]): sp
       }
       const actorRows = actors.map((a, i) => parseLabeledItem(a, `spec.actors[${i}]`, errors, { id: true }));
       const actorIds = new Set(actorRows.map((a) => a?.id).filter(Boolean) as string[]);
+      if (actorIds.size !== actorRows.filter((a) => a?.id).length) {
+        errors.push("spec.actors: actor ids must be unique");
+      }
       const steps = spec.steps;
       if (!Array.isArray(steps) || steps.length < 2 || steps.length > 8) {
         errors.push("spec.steps: interaction requires 2–8 steps");
@@ -385,6 +395,10 @@ export function validateArticleVisualSpecV1(spec: unknown, errors: string[]): sp
       }
       const parsed = nodes.map((n, i) => parseLabeledItem(n, `spec.nodes[${i}]`, errors, { id: true, allowIcon: true }));
       countEmphasis(parsed.filter(Boolean) as { emphasis?: boolean }[], "spec.nodes", errors);
+      const nodeIds = new Set(parsed.map((n) => n?.id).filter(Boolean) as string[]);
+      if (nodeIds.size !== parsed.filter((n) => n?.id).length) {
+        errors.push("spec.nodes: node ids must be unique");
+      }
       const edges = spec.edges;
       if (!Array.isArray(edges) || edges.length < 2 || edges.length > 12) {
         errors.push("spec.edges: flow requires 2–12 edges");

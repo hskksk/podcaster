@@ -355,6 +355,33 @@ describe('adapters', () => {
     expect(result.style).toMatchObject({ backgroundColor: '#111', color: '#eee' })
   })
 
+  it('indents lists when the host clears ul and ol padding', () => {
+    const reset = document.createElement('style')
+    reset.textContent = 'ul, ol { margin-top: 0; margin-bottom: 0; padding-left: 0 }'
+    const sheet = document.createElement('style')
+    sheet.textContent = css
+    document.head.append(reset, sheet)
+
+    try {
+      render(<MarkdocView source={'Body\n\n- apple\n- pear\n\n1. one\n2. two\n'} />)
+
+      const root = document.querySelector('.markdoc-root')
+      const paragraph = root?.querySelector('p')
+      const bullet = root?.querySelector('ul')
+      const numbered = root?.querySelector('ol')
+      expect(paragraph).not.toBeNull()
+      expect(bullet).not.toBeNull()
+      expect(numbered).not.toBeNull()
+
+      expect(getComputedStyle(bullet!).paddingLeft).toBe('2em')
+      expect(getComputedStyle(numbered!).paddingLeft).toBe('2em')
+      expect(getComputedStyle(paragraph!).paddingLeft).not.toBe('2em')
+    } finally {
+      reset.remove()
+      sheet.remove()
+    }
+  })
+
   it('keeps table alignment selectors in the stylesheet', () => {
     expect(css).toContain("text-align: start")
     expect(css).toContain("[align='center']")

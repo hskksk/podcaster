@@ -44,6 +44,11 @@ export const markdocComponents = {
     schema: {version: fields.text({label:"Version",defaultValue:"1"}),alt: fields.text({label:"Alternative text"})},
     ContentView: (props) => <VisualizationPreview label="Model" version={props.value.version} alt={props.value.alt}>{props.children}</VisualizationPreview>,
   }),
+  process: wrapper({
+    label: "Business process",
+    schema: {version: fields.text({label:"Version",defaultValue:"1"}),alt: fields.text({label:"Alternative text"})},
+    ContentView: (props) => <VisualizationPreview label="Process" version={props.value.version} alt={props.value.alt}>{props.children}</VisualizationPreview>,
+  }),
   chart: wrapper({
     label:"Chart",
     schema:{engine:fields.select({label:"Engine",options:[{label:"ECharts",value:"echarts"},{label:"Vega-Lite",value:"vega-lite"}],defaultValue:"echarts"}),height:fields.text({label:"Height"}),source:fields.text({label:"Optional JSON source"})},
