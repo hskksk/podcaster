@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react'
-import { Fragment, useId } from 'react'
-import { layerNodes } from './flowLayers'
+import { useId } from 'react'
+import { GraphDiagram } from './GraphDiagram'
+import { wrapLabel } from './graphLayout'
 import type { ArticleVisualSpecV1 } from './types'
 
 const TYPE_LABELS: Record<string, string> = {
@@ -161,7 +162,7 @@ function renderBody(spec: ArticleVisualSpecV1) {
     case 'flow':
       return (
         <FlowBody
-          nodes={spec.nodes as { id: string; label: string; emphasis?: boolean }[]}
+          nodes={spec.nodes as { id: string; label: string; detail?: string; emphasis?: boolean }[]}
           edges={spec.edges as { from: string; to: string; label?: string }[]}
         />
       )
@@ -230,7 +231,7 @@ function SequenceBody({ mode, items }: { mode: string; items: Item[] }) {
               data-emphasis={item.emphasis || undefined}
               style={{ width: `${width}%` }}
             >
-              {item.label}
+              <ItemText label={item.label} detail={item.detail} size="md" />
             </div>
           )
         })}
@@ -271,76 +272,53 @@ function SequenceBody({ mode, items }: { mode: string; items: Item[] }) {
           <span className="article-visual__seq-index" aria-hidden="true">
             {i + 1}
           </span>
-          <span className="article-visual__big-label">{item.label}</span>
+          <ItemText label={item.label} detail={item.detail} size="md" />
         </li>
       ))}
     </ol>
   )
 }
 
-function laneCenterPct(index: number, laneCount: number): number {
-  return ((index + 0.5) / laneCount) * 100
-}
-
-function InteractionBody({
-  actors,
-  steps,
-}: {
-  actors: { id: string; label: string }[]
-  steps: { from: string; to: string; label: string }[]
+function InteractionBody({actors,steps}:{
+  actors:{id:string;label:string}[]
+  steps:{from:string;to:string;label:string}[]
 }) {
-  const laneIndex = new Map(actors.map((a, i) => [a.id, i]))
-  const laneCount = actors.length
-  return (
-    <div className="article-visual__interaction" style={{ '--av-lanes': laneCount } as CSSProperties}>
-      <div className="article-visual__interaction-actors">
-        {actors.map((a, i) => (
-          <div
-            key={a.id}
-            className="article-visual__lane"
-            data-emphasis={i === Math.floor(actors.length / 2) ? true : undefined}
-          >
-            <span className="article-visual__lane-label">{a.label}</span>
-          </div>
-        ))}
-      </div>
-      <div className="article-visual__interaction-trace">
-        <div className="article-visual__interaction-lifelines" aria-hidden="true">
-          {actors.map((a) => (
-            <span key={a.id} className="article-visual__interaction-lifeline" />
-          ))}
-        </div>
-        <ol className="article-visual__interaction-steps">
-          {steps.map((step, i) => {
-            const fromIdx = laneIndex.get(step.from) ?? 0
-            const toIdx = laneIndex.get(step.to) ?? 0
-            const returning = toIdx < fromIdx
-            const fromPct = laneCenterPct(fromIdx, laneCount)
-            const toPct = laneCenterPct(toIdx, laneCount)
-            const left = Math.min(fromPct, toPct)
-            const width = Math.abs(toPct - fromPct)
-            return (
-              <li
-                key={`${step.from}-${step.to}-${i}`}
-                className="article-visual__interaction-step"
-                data-return={returning || undefined}
-                style={
-                  {
-                    '--msg-left': `${left}%`,
-                    '--msg-width': `${width}%`,
-                    '--msg-tip': `${toPct}%`,
-                  } as CSSProperties
-                }
-              >
-                <span className="article-visual__interaction-step-arrow" aria-hidden="true" />
-                <span className="article-visual__interaction-step-label">{step.label}</span>
-              </li>
-            )
-          })}
-        </ol>
-      </div>
-    </div>
-  )
+  const marker=useId(),desc=useId()
+  const laneWidth=150,pad=12,width=actors.length*laneWidth+pad*2
+  const center=(i:number)=>pad+(i+.5)*laneWidth
+  const index=new Map(actors.map((a,i)=>[a.id,i]))
+  const actorLines=actors.map(a=>wrapLabel(a.label,laneWidth-28))
+  const headerHeight=Math.max(46,...actorLines.map(l=>l.length*18+18))
+  let y=pad+headerHeight+10
+  const messages=steps.map(s=>{
+    const a=index.get(s.from)??0,b=index.get(s.to)??0
+    const x1=center(a),x2=center(b),self=a===b
+    const left=self?x1+12:Math.min(x1,x2)+8
+    const right=self?Math.min(width-8,x1+laneWidth/2-5):Math.max(x1,x2)-8
+    const labelX=self?x1: (x1+x2)/2
+    // Allocate vertical space from the wrapped message, not a fixed row height.
+    const lines=wrapLabel(s.label,self?laneWidth-22:Math.max(40,right-left),12)
+    const textY=y+13,arrowY=y+lines.length*15+10
+    const path=self?'M'+x1+' '+arrowY+' h30 v22 h-30':'M'+x1+' '+arrowY+' H'+x2
+    y=arrowY+(self?22:0)+18
+    return {...s,a,b,labelX,lines,textY,arrowY,path}
+  })
+  const height=y+6
+  return <div className="article-visual__graph-scroll" tabIndex={0} role="region" aria-label="Sequence diagram (scroll if needed)">
+    <svg className="article-visual__graph-svg article-visual__interaction-svg" viewBox={'0 0 '+width+' '+height} width={width} height={height} role="img" aria-label="Interaction sequence" aria-describedby={desc}>
+      <desc id={desc}>{steps.map(s=>actors[index.get(s.from)??0].label+' → '+actors[index.get(s.to)??0].label+': '+s.label).join('; ')}</desc>
+      <defs><marker id={marker} markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" className="article-visual__graph-arrowhead"/></marker></defs>
+      {actors.map((a,i)=><g key={a.id} className="article-visual__interaction-actor">
+        <line x1={center(i)} x2={center(i)} y1={pad+headerHeight} y2={height-pad} className="article-visual__lifeline"/>
+        <rect x={center(i)-laneWidth/2+7} y={pad} width={laneWidth-14} height={headerHeight} rx="6"/>
+        <text x={center(i)} y={pad+(headerHeight-actorLines[i].length*18)/2+14} textAnchor="middle">{actorLines[i].map((line,j)=><tspan key={j} x={center(i)} dy={j?18:0}>{line}</tspan>)}</text>
+      </g>)}
+      {messages.map((m,i)=><g key={i} data-message-from={m.from} data-message-to={m.to}>
+        <path d={m.path} className="article-visual__graph-edge" markerEnd={'url(#'+marker+')'}/>
+        <text x={m.labelX} y={m.textY} textAnchor="middle" className="article-visual__message-label">{m.lines.map((l,j)=><tspan key={j} x={m.labelX} dy={j?15:0}>{l}</tspan>)}</text>
+      </g>)}
+    </svg>
+  </div>
 }
 
 function ProsConsBody({ sides }: { sides: { label: string; emphasis?: boolean; items: Item[] }[] }) {
@@ -367,7 +345,7 @@ function ProsConsBody({ sides }: { sides: { label: string; emphasis?: boolean; i
               data-emphasis={item.emphasis || undefined}
             >
               <span className="article-visual__pros-cons-mark" aria-hidden="true" />
-              <span className="article-visual__pros-cons-text">{item.label}</span>
+              <span className="article-visual__pros-cons-text">{item.label}{item.detail&&<small>{item.detail}</small>}</span>
             </li>
           ))}
         </ul>
@@ -379,7 +357,7 @@ function ProsConsBody({ sides }: { sides: { label: string; emphasis?: boolean; i
               data-emphasis={item.emphasis || undefined}
             >
               <span className="article-visual__pros-cons-mark" aria-hidden="true" />
-              <span className="article-visual__pros-cons-text">{item.label}</span>
+              <span className="article-visual__pros-cons-text">{item.label}{item.detail&&<small>{item.detail}</small>}</span>
             </li>
           ))}
         </ul>
@@ -416,8 +394,8 @@ function ComparisonBody({
           return (
             <div key={`${row.axis}-${i}`} className="article-visual__comparison-row">
               <span className="article-visual__cmp-axis">{row.axis}</span>
-              <div className="article-visual__cmp-cell" data-side="0" data-filled={leftItem ? true : undefined}>
-                {leftItem?.label ?? ''}
+              <div className="article-visual__cmp-cell" data-side="0" data-filled={leftItem ? true : undefined} data-emphasis={leftItem?.emphasis || undefined}>
+                <ItemText label={leftItem?.label ?? '—'} detail={leftItem?.detail} size="md" />
               </div>
               <div
                 className="article-visual__cmp-cell"
@@ -425,7 +403,7 @@ function ComparisonBody({
                 data-filled={rightItem ? true : undefined}
                 data-emphasis={rightItem?.emphasis || undefined}
               >
-                {rightItem?.label ?? ''}
+                <ItemText label={rightItem?.label ?? '—'} detail={rightItem?.detail} size="md" />
               </div>
             </div>
           )
@@ -435,132 +413,20 @@ function ComparisonBody({
   )
 }
 
-function HierarchyBody({ root }: { root: Item & { children?: Item[] } }) {
-  const children = root.children ?? []
-  const cols = Math.min(Math.max(children.length, 1), 3)
-  return (
-    <div className="article-visual__hierarchy-board">
-      <span className="article-visual__hierarchy-root">{root.label}</span>
-      {children.length > 0 ? (
-        <div className="article-visual__hierarchy-fork" style={{ '--av-cols': cols } as CSSProperties}>
-          <span className="article-visual__hierarchy-fork-down" aria-hidden="true" />
-          <span className="article-visual__hierarchy-fork-bar" aria-hidden="true" />
-          <ul className="article-visual__hierarchy-columns">
-            {children.map((child, i) => (
-              <li key={child.label} className="article-visual__hierarchy-col">
-                <span className="article-visual__hierarchy-col-tick" aria-hidden="true" />
-                <div
-                  className="article-visual__hierarchy-pillar"
-                  data-tone={tileTone(i, child.emphasis)}
-                  data-emphasis={child.emphasis || undefined}
-                >
-                  <span className="article-visual__hierarchy-pillar-label">{child.label}</span>
-                </div>
-                {(child as Item & { children?: Item[] }).children?.length ? (
-                  <>
-                    <span className="article-visual__hierarchy-leaf-stem" aria-hidden="true" />
-                    <ul className="article-visual__hierarchy-leaves">
-                      {((child as Item & { children?: Item[] }).children ?? []).map((leaf) => (
-                        <li key={leaf.label} className="article-visual__hierarchy-leaf">
-                          <span className="article-visual__hierarchy-leaf-label">{leaf.label}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                ) : null}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : root.detail ? (
-        <p className="article-visual__one-line" style={{ marginTop: '0.75rem' }}>
-          {root.detail}
-        </p>
-      ) : null}
+type TreeItem=Item & {children?:TreeItem[]}
+function TreeNode({node,root=false}:{node:TreeItem;root?:boolean}) {
+  return <>
+    <div className="article-visual__tree-node" data-root={root||undefined} data-emphasis={node.emphasis||undefined}>
+      <strong>{node.label}</strong>{node.detail&&<span>{node.detail}</span>}
     </div>
-  )
+    {!!node.children?.length&&<ul className="article-visual__tree-children">{node.children.map((child,i)=><li key={i}><TreeNode node={child}/></li>)}</ul>}
+  </>
 }
-
-function isConvergeFlow(layers: string[][], edges: { from: string; to: string }[]) {
-  if (layers.length !== 2) return false
-  if (layers[0].length < 2 || layers[1].length !== 1) return false
-  const sink = layers[1][0]
-  return edges.length > 0 && edges.every((e) => e.to === sink)
+function HierarchyBody({root}:{root:TreeItem}) {
+  return <div className="article-visual__tree"><TreeNode node={root} root/></div>
 }
-
-function FlowBody({
-  nodes,
-  edges,
-}: {
-  nodes: { id: string; label: string; emphasis?: boolean }[]
-  edges: { from: string; to: string; label?: string }[]
-}) {
-  const layers = layerNodes(nodes, edges)
-  const nodeMap = new Map(nodes.map((n) => [n.id, n]))
-  const labelsBetweenLayers: string[][] = []
-  for (let li = 0; li < layers.length - 1; li++) {
-    const fromSet = new Set(layers[li])
-    const toSet = new Set(layers[li + 1])
-    const labels = edges
-      .filter((e) => fromSet.has(e.from) && toSet.has(e.to) && e.label)
-      .map((e) => e.label as string)
-    labelsBetweenLayers.push([...new Set(labels)])
-  }
-
-  if (isConvergeFlow(layers, edges)) {
-    const sources = layers[0]
-    const sinkId = layers[1][0]
-    const sink = nodeMap.get(sinkId)
-    return (
-      <div className="article-visual__flow article-visual__flow--converge">
-        <div className="article-visual__flow-sources">
-          {sources.map((id) => {
-            const node = nodeMap.get(id)
-            if (!node) return null
-            return (
-              <div key={id} className="article-visual__flow-node article-visual__flow-node--source">
-                <ItemText label={node.label} size="md" />
-              </div>
-            )
-          })}
-        </div>
-        <div className="article-visual__flow-merge" aria-hidden="true" />
-        {sink ? (
-          <div
-            className="article-visual__flow-node article-visual__flow-node--sink"
-            data-emphasis={sink.emphasis || true}
-          >
-            <ItemText label={sink.label} size="lg" />
-          </div>
-        ) : null}
-      </div>
-    )
-  }
-
-  return (
-    <div className="article-visual__flow">
-      {layers.map((layer, li) => (
-        <div key={li}>
-          <div className="article-visual__flow-layer">
-            {layer.map((id) => {
-              const node = nodeMap.get(id)
-              if (!node) return null
-              return (
-                <div key={id} className="article-visual__flow-node" data-emphasis={node.emphasis || undefined}>
-                  <ItemText label={node.label} size="md" />
-                </div>
-              )
-            })}
-          </div>
-          {li < layers.length - 1 ? (
-            <div className="article-visual__flow-connector" aria-hidden="true">
-              {labelsBetweenLayers[li]?.join(' · ')}
-            </div>
-          ) : null}
-        </div>
-      ))}
-    </div>
-  )
+function FlowBody({nodes,edges}:{nodes:{id:string;label:string;detail?:string;emphasis?:boolean}[];edges:{from:string;to:string;label?:string}[]}) {
+  return <GraphDiagram nodes={nodes} edges={edges}/>
 }
 
 const QUADRANT_ORDER = ['low-high', 'high-high', 'low-low', 'high-low'] as const
@@ -584,29 +450,17 @@ function MatrixBody({
 
   return (
     <div className="article-visual__matrix-board">
-      <div className="article-visual__matrix-grid">
-        {QUADRANT_ORDER.map((q) => (
-          <div key={q} className={`article-visual__matrix-cell article-visual__matrix-cell--${q}`}>
-            {(byQuad.get(q) ?? []).map((item) => (
-              <span key={item.label} className="article-visual__matrix-pill" data-emphasis={item.emphasis || undefined}>
-                {item.label}
-              </span>
-            ))}
-          </div>
-        ))}
-      </div>
-      <span className="article-visual__matrix-axis article-visual__matrix-axis--y-high">
-        {yAxis.high} ↑
-      </span>
-      <span className="article-visual__matrix-axis article-visual__matrix-axis--y-low">
-        {yAxis.low} ↓
-      </span>
-      <span className="article-visual__matrix-axis article-visual__matrix-axis--x-low">
-        ← {xAxis.low}
-      </span>
-      <span className="article-visual__matrix-axis article-visual__matrix-axis--x-high">
-        {xAxis.high} →
-      </span>
+      <span className="article-visual__matrix-axis article-visual__matrix-axis--y-high">{yAxis.high} ↑</span>
+      {QUADRANT_ORDER.slice(0,2).map(q=><div key={q} className={`article-visual__matrix-cell article-visual__matrix-cell--${q}`}>
+        {(byQuad.get(q)??[]).map((item,i)=><div key={i} className="article-visual__matrix-pill" data-emphasis={item.emphasis||undefined}>{item.label}{item.detail&&<small>{item.detail}</small>}</div>)}
+      </div>)}
+      <span className="article-visual__matrix-axis article-visual__matrix-axis--y-low">{yAxis.low} ↓</span>
+      {QUADRANT_ORDER.slice(2).map(q=><div key={q} className={`article-visual__matrix-cell article-visual__matrix-cell--${q}`}>
+        {(byQuad.get(q)??[]).map((item,i)=><div key={i} className="article-visual__matrix-pill" data-emphasis={item.emphasis||undefined}>{item.label}{item.detail&&<small>{item.detail}</small>}</div>)}
+      </div>)}
+      <span aria-hidden="true"/>
+      <span className="article-visual__matrix-axis">← {xAxis.low}</span>
+      <span className="article-visual__matrix-axis">{xAxis.high} →</span>
     </div>
   )
 }
