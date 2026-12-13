@@ -7,15 +7,6 @@ export { mockTreemapAi } from './treemap/mockAi'
 export { mountTreemap, buildTreemapLinks } from './treemap/legacyMount'
 export { parseTreemapDocument, flattenTreemapNodes } from './treemap/api'
 export { extractMinimapOutline } from './minimap/extractOutline'
-
-export { SectionVisual, type SectionVisualProps } from './section-visual/SectionVisual'
-export { articleVisualEngine } from './section-visual/engine'
-export { ArticleVisualView } from './section-visual/ArticleVisualView'
-export type {
-  ArticleVisualSpecV1,
-  SectionVisualEnvelope,
-  VisualEngineDefinition,
-} from './section-visual/types'
 export { createMockMinimapLabeler } from './minimap/mockLabeler'
 export type { MinimapBlockKind, MinimapLabeler, MinimapOutline, MinimapSection } from './minimap/types'
 
@@ -82,3 +73,26 @@ export type {
   VizHandlerContext,
   VizMountResult,
 } from './adapters/types'
+
+export { SectionVisual, type SectionVisualProps } from './section-visual/SectionVisual'
+export { articleVisualEngine } from './section-visual/engine'
+export { ArticleVisualView } from './section-visual/ArticleVisualView'
+export type { ArticleVisualSpecV1, SectionVisualEnvelope } from './section-visual/types'
+export type { VisualEngineDefinition } from './section-visual/engine-types'
+export { Visual } from './components/Visual'
+
+export { Graphics } from './components/Graphics'
+export { GRAPHICS_LIMITS, type GraphicsSpec } from './graphics/schema'
+
+export { Model } from './components/Model'
+export { Process, type ProcessProps } from './components/Process'
+export type { ModelSpec } from './model/schema'
+
+export type * from './process/types'
+export { ProcessDiagram, type ProcessDiagramProps } from './process/views/ProcessDiagram'
+export { ProcessView, type ProcessViewProps, type ProcessViewState, type ProcessSelection } from './process/ProcessView'
+export { ProcessDataView, type ProcessDataViewProps } from './process/views/ProcessDataView'
+export { ProcessEvidenceView, type ProcessEvidenceViewProps } from './process/views/ProcessEvidenceView'
+export { ProcessAnalysisView, type ProcessAnalysisViewProps } from './process/views/ProcessAnalysisView'
+export { ProcessDiffView, type ProcessDiffViewProps, type ProcessDiffSelection } from './process/views/ProcessDiffView'
+export { ProcessTraceView, type ProcessTraceViewProps } from './process/views/ProcessTraceView'

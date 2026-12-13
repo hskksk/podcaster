@@ -1,4 +1,4 @@
-import type { Node } from '@markdoc/markdoc'
+import type { Node } from '@markdoc/markdoc/dist/src/types.js'
 
 function plainText(node: Node): string {
   if (node.type === 'text' || node.type === 'code') {

@@ -11,8 +11,20 @@ const sectionVisualServer = resolve(dist, 'section-visual-server.js')
 
 await mkdir(dist, { recursive: true })
 await rewriteDeclarationSpecifiers(dist)
-await copyFile(resolve(root, 'src/markdoc.css'), resolve(dist, 'markdoc.css'))
+const visualCss = await readFile(resolve(root, 'src/article-visual-board.css'), 'utf8')
+const baseCss = await readFile(resolve(root, 'src/markdoc.css'), 'utf8')
+// styles.css is one file for site consumers. Inline the visual stylesheet so a
+// relative @import is not required after the CSS leaves this package.
+await writeFile(
+  resolve(dist, 'markdoc.css'),
+  `/* Article Visual engine (section-visuals sidecar) */\n${visualCss}\n${baseCss}`,
+)
 await copyFile(resolve(root, 'src/article-visual-board.css'), resolve(dist, 'article-visual-board.css'))
+await mkdir(resolve(dist, 'process'), { recursive: true })
+await copyFile(
+  resolve(root, 'src/process/process-v1.schema.json'),
+  resolve(dist, 'process/process-v1.schema.json'),
+)
 
 const source = await readFile(entry, 'utf8')
 if (!source.startsWith('"use client"')) {
@@ -55,6 +67,26 @@ if (resolvedServerEntry !== pathToFileURL(serverEntry).href) {
 const serverTypes = await readFile(resolve(dist, 'server.d.ts'), 'utf8')
 if (/['"]react(?:-dom)?(?:\/[^'"]*)?['"]/.test(serverTypes)) {
   throw new Error('dist/server.d.ts must not import react or react-dom')
+}
+
+const sectionVisualTypes = await readFile(resolve(dist, 'section-visual/section-visual-server.d.ts'), 'utf8')
+if (/['"]react(?:-dom)?(?:\/[^'"]*)?['"]/.test(sectionVisualTypes)) {
+  throw new Error('dist/section-visual/section-visual-server.d.ts must not import react or react-dom')
+}
+
+const bundledCss = await readFile(resolve(dist, 'markdoc.css'), 'utf8')
+if (!bundledCss.includes('.article-visual') || /@import\s+['"][^'"]*article-visual-board\.css['"]/.test(bundledCss)) {
+  throw new Error('dist/markdoc.css must inline the Article Visual styles')
+}
+
+const processServer = resolve(dist, 'process-server.js')
+await assertServerSafe(processServer, { entry: true })
+const processTypes = await readFile(resolve(dist, 'process/server.d.ts'), 'utf8')
+if (/['"]react(?:-dom)?(?:\/[^'"]*)?['"]/.test(processTypes)) {
+  throw new Error('dist/process/server.d.ts must not import react or react-dom')
+}
+if (import.meta.resolve('@hskksk/markdoc-react/process/server') !== pathToFileURL(processServer).href) {
+  throw new Error('@hskksk/markdoc-react/process/server must resolve to dist/process-server.js')
 }
 
 // tsc emits extensionless relative specifiers. NodeNext (the repo tsconfig)

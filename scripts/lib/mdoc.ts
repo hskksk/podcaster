@@ -240,8 +240,44 @@ export function textify(mdoc: string): string {
   return textifyBody(body);
 }
 
+/**
+ * Replace canonical standalone visualization blocks with their alternative
+ * text for search / podcast text extraction. Never inspect a literal code
+ * fence or inline code; the original Markdoc source remains unchanged.
+ */
+function stripVisualizationSegments(segments: Segment[]): Segment[] {
+  const out: Segment[] = [];
+  for (let i = 0; i < segments.length; i++) {
+    const before = segments[i], payload = segments[i+1], after = segments[i+2];
+    if (before.kind === "text" && payload?.kind === "fence" && payload.lang === "json" && after?.kind === "text") {
+      const match = /(?:^|\n)[ \t]*\{%\s*(visual|graphics|model|process)\b([^\n]*?)%\}[ \t]*\r?\n(?:[ \t]*\r?\n)*$/.exec(before.value);
+      if (match) {
+        const end = new RegExp("^\\r?\\n(?:[ \\t]*\\r?\\n)*[ \\t]*\\{%\\s*/" + match[1] + "\\s*%\\}[ \\t]*(?=\\r?\\n|$)").exec(after.value);
+        if (end) {
+          const alt = /\balt\s*=\s*("(?:\\.|[^"\\])*")/.exec(match[2]);
+          let description = "図解";
+          if (alt) {
+            try {
+              const value: unknown = JSON.parse(alt[1]);
+              if (typeof value === "string" && value.trim()) description = value.replace(/\s+/g, " ").slice(0, 240);
+            } catch { /* malformed attribute: retain generic description */ }
+          }
+          // Preserve adjacent blocks by putting the remaining text back into
+          // the input stream instead of consuming the whole next segment.
+          out.push({kind:"text",value:before.value.slice(0,match.index)+"\n\n図: "+description+"\n"});
+          segments[i+2] = {kind:"text",value:after.value.slice(end[0].length)};
+          i++;
+          continue;
+        }
+      }
+    }
+    out.push(before);
+  }
+  return out;
+}
+
 export function textifyBody(body: string): string {
-  return splitSegments(body)
+  return stripVisualizationSegments(splitSegments(body))
     .map((seg) => {
       if (seg.kind === "inlineCode" || seg.kind === "fence") return seg.kind === "fence" ? seg.raw : seg.value;
       return restoreTagsInText(seg.value);

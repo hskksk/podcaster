@@ -2,21 +2,15 @@
 
 import Markdoc, { type RenderableTreeNodes } from "@markdoc/markdoc";
 import {
-  Badge,
-  CodeFence,
-  Details,
-  Diagram,
-  Kbd,
+  builtinComponents,
   MarkdocProvider,
-  Math,
-  Tab,
-  Tabs,
   createD2Renderer,
   createMermaidRenderer,
   type D2Like,
   type DiagramRenderer,
 } from "@hskksk/markdoc-react";
 import React, { useEffect, useMemo, useState, type ComponentType, type ReactNode } from "react";
+import { siteChartRenderer, siteGraphRenderer } from "../lib/markdoc/site-viz-renderers";
 import { createSiteShikiHighlighter } from "../lib/markdoc/shiki-highlighter";
 import { Callout } from "./markdoc/Callout";
 import { Heading } from "./markdoc/Heading";
@@ -37,14 +31,7 @@ const siteComponents = {
 };
 
 const markdocComponents = {
-  Badge,
-  CodeFence,
-  Details,
-  Diagram,
-  Kbd,
-  Math,
-  Tab,
-  Tabs,
+  ...builtinComponents,
   ...siteComponents,
 };
 
@@ -107,6 +94,8 @@ export function MarkdocContent({ content }: { content: RenderableTreeNodes }) {
       value={{
         highlighter,
         diagramRenderer,
+        chartRenderer: siteChartRenderer,
+        graphRenderer: siteGraphRenderer,
         theme: resolved,
       }}
     >
