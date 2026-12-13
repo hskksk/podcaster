@@ -1,5 +1,5 @@
 import Markdoc from '@markdoc/markdoc'
-import type { Config, Node, RenderableTreeNodes, Schema } from '@markdoc/markdoc'
+import type { Config, Node, RenderableTreeNodes, Schema } from '@markdoc/markdoc/dist/src/types.js'
 import { slugify } from '../slugify'
 import type { FenceTagMode } from './types'
 

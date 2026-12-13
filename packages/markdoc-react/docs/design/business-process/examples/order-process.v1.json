@@ -1,0 +1,405 @@
+{
+  "model": {
+    "schemaVersion": 1,
+    "identity": {
+      "namespace": "synthetic-demo",
+      "id": "order-process",
+      "revision": "1"
+    },
+    "title": "受注の受付と確認",
+    "basis": "illustrative",
+    "scope": {
+      "description": "架空の受注業務の部分モデル。実測ではない。"
+    },
+    "rootGraphId": "root",
+    "participants": [
+      {
+        "id": "org",
+        "label": "販売組織",
+        "kind": "organization"
+      },
+      {
+        "id": "external",
+        "label": "外部サービス",
+        "kind": "external"
+      }
+    ],
+    "lanes": [
+      {
+        "id": "desk",
+        "label": "受付",
+        "participantId": "org"
+      },
+      {
+        "id": "system",
+        "label": "業務システム",
+        "participantId": "org"
+      },
+      {
+        "id": "reviewer",
+        "label": "審査担当",
+        "participantId": "org"
+      },
+      {
+        "id": "external-lane",
+        "label": "外部サービス",
+        "participantId": "external"
+      }
+    ],
+    "graphs": [
+      {
+        "id": "root",
+        "label": "受注",
+        "completeness": "partial"
+      },
+      {
+        "id": "detail",
+        "label": "外部照会の詳細",
+        "completeness": "partial"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "start",
+        "label": "開始",
+        "graphId": "root",
+        "laneId": "desk",
+        "kind": "event",
+        "phase": "start",
+        "trigger": "none"
+      },
+      {
+        "id": "submit",
+        "label": "注文を受け付ける",
+        "graphId": "root",
+        "laneId": "desk",
+        "kind": "task",
+        "execution": "human",
+        "purpose": "work"
+      },
+      {
+        "id": "verify",
+        "label": "内容を検証",
+        "graphId": "root",
+        "laneId": "system",
+        "kind": "task",
+        "execution": "system",
+        "purpose": "verification",
+        "ruleIds": [
+          "rule1"
+        ],
+        "annotation": {
+          "confidence": "unknown",
+          "evidenceIds": [
+            "ev1"
+          ]
+        }
+      },
+      {
+        "id": "choice",
+        "label": "確認結果",
+        "graphId": "root",
+        "laneId": "system",
+        "kind": "gateway",
+        "gateway": "xor",
+        "direction": "split"
+      },
+      {
+        "id": "review",
+        "label": "審査する",
+        "graphId": "root",
+        "laneId": "reviewer",
+        "kind": "task",
+        "execution": "human",
+        "purpose": "decision"
+      },
+      {
+        "id": "review-choice",
+        "label": "承認結果",
+        "graphId": "root",
+        "laneId": "reviewer",
+        "kind": "gateway",
+        "gateway": "xor",
+        "direction": "split"
+      },
+      {
+        "id": "join",
+        "label": "承認経路の合流",
+        "graphId": "root",
+        "laneId": "system",
+        "kind": "gateway",
+        "gateway": "xor",
+        "direction": "join"
+      },
+      {
+        "id": "lookup",
+        "label": "外部照会",
+        "graphId": "root",
+        "laneId": "system",
+        "kind": "subprocess",
+        "childGraphId": "detail",
+        "execution": "system"
+      },
+      {
+        "id": "timeout",
+        "label": "応答期限",
+        "graphId": "root",
+        "laneId": "system",
+        "kind": "event",
+        "phase": "boundary",
+        "trigger": "timer",
+        "attachedTo": "lookup",
+        "interrupting": true
+      },
+      {
+        "id": "handle",
+        "label": "例外対応",
+        "graphId": "root",
+        "laneId": "reviewer",
+        "kind": "task",
+        "execution": "human",
+        "purpose": "work"
+      },
+      {
+        "id": "finish",
+        "label": "注文を確定",
+        "graphId": "root",
+        "laneId": "system",
+        "kind": "task",
+        "execution": "system",
+        "purpose": "work"
+      },
+      {
+        "id": "end",
+        "label": "終了",
+        "graphId": "root",
+        "laneId": "desk",
+        "kind": "event",
+        "phase": "end",
+        "trigger": "none"
+      },
+      {
+        "id": "external-receive",
+        "label": "照会を処理",
+        "graphId": "root",
+        "laneId": "external-lane",
+        "kind": "task",
+        "execution": "unknown",
+        "purpose": "work"
+      },
+      {
+        "id": "detail-task",
+        "label": "照会要求を送る",
+        "graphId": "detail",
+        "laneId": "system",
+        "kind": "task",
+        "execution": "system",
+        "purpose": "work"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "label": "開始",
+        "graphId": "root",
+        "from": "start",
+        "to": "submit",
+        "kind": "sequence"
+      },
+      {
+        "id": "e2",
+        "label": "受付済み",
+        "graphId": "root",
+        "from": "submit",
+        "to": "verify",
+        "kind": "sequence"
+      },
+      {
+        "id": "e3",
+        "label": "確認結果",
+        "graphId": "root",
+        "from": "verify",
+        "to": "choice",
+        "kind": "sequence"
+      },
+      {
+        "id": "e4",
+        "label": "適合",
+        "graphId": "root",
+        "from": "choice",
+        "to": "join",
+        "kind": "sequence",
+        "condition": "不足項目なし"
+      },
+      {
+        "id": "e5",
+        "label": "要審査",
+        "graphId": "root",
+        "from": "choice",
+        "to": "review",
+        "kind": "sequence",
+        "default": true
+      },
+      {
+        "id": "e6",
+        "label": "審査済み",
+        "graphId": "root",
+        "from": "review",
+        "to": "review-choice",
+        "kind": "sequence"
+      },
+      {
+        "id": "e7",
+        "label": "承認",
+        "graphId": "root",
+        "from": "review-choice",
+        "to": "join",
+        "kind": "sequence",
+        "condition": "承認"
+      },
+      {
+        "id": "e8",
+        "label": "差戻し",
+        "graphId": "root",
+        "from": "review-choice",
+        "to": "submit",
+        "kind": "sequence",
+        "default": true
+      },
+      {
+        "id": "e9",
+        "label": "照会へ",
+        "graphId": "root",
+        "from": "join",
+        "to": "lookup",
+        "kind": "sequence"
+      },
+      {
+        "id": "e10",
+        "label": "照会完了",
+        "graphId": "root",
+        "from": "lookup",
+        "to": "finish",
+        "kind": "sequence"
+      },
+      {
+        "id": "e11",
+        "label": "期限超過",
+        "graphId": "root",
+        "from": "timeout",
+        "to": "handle",
+        "kind": "sequence"
+      },
+      {
+        "id": "e12",
+        "label": "再試行",
+        "graphId": "root",
+        "from": "handle",
+        "to": "lookup",
+        "kind": "sequence"
+      },
+      {
+        "id": "e13",
+        "label": "確定済み",
+        "graphId": "root",
+        "from": "finish",
+        "to": "end",
+        "kind": "sequence"
+      },
+      {
+        "id": "m1",
+        "label": "照会",
+        "graphId": "root",
+        "from": "lookup",
+        "to": "external-receive",
+        "kind": "message"
+      },
+      {
+        "id": "m2",
+        "label": "回答",
+        "graphId": "root",
+        "from": "external-receive",
+        "to": "lookup",
+        "kind": "message"
+      }
+    ],
+    "dataObjects": [
+      {
+        "id": "orders",
+        "label": "注文記録",
+        "kind": "table",
+        "grain": "注文単位"
+      },
+      {
+        "id": "checks",
+        "label": "検証記録",
+        "kind": "record"
+      }
+    ],
+    "touchpoints": [
+      {
+        "id": "tp1",
+        "nodeId": "submit",
+        "operation": "create",
+        "dataId": "orders"
+      },
+      {
+        "id": "tp2",
+        "nodeId": "verify",
+        "operation": "read",
+        "dataId": "orders"
+      },
+      {
+        "id": "tp3",
+        "nodeId": "verify",
+        "operation": "create",
+        "dataId": "checks"
+      },
+      {
+        "id": "tp4",
+        "nodeId": "review",
+        "operation": "unknown"
+      },
+      {
+        "id": "tp5",
+        "nodeId": "finish",
+        "operation": "update",
+        "dataId": "orders"
+      }
+    ],
+    "rules": [
+      {
+        "id": "rule1",
+        "label": "受付条件",
+        "statement": "不足項目がある場合は審査へ回す。",
+        "subjectIds": [
+          "verify"
+        ]
+      }
+    ],
+    "evidence": [
+      {
+        "id": "ev1",
+        "source": {
+          "namespace": "synthetic-demo",
+          "id": "hypothesis",
+          "revision": "1"
+        },
+        "label": "説明用仮説",
+        "kind": "assumption",
+        "status": "untested",
+        "summary": "この例は架空の説明用モデルであり、業務の確認結果ではない。"
+      }
+    ]
+  },
+  "view": {
+    "initial": "process",
+    "enabled": [
+      "process",
+      "data",
+      "evidence"
+    ],
+    "orientation": "top-down",
+    "showConfidence": true
+  }
+}

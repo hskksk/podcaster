@@ -19,7 +19,7 @@ if(explicit.length&&paths.length===0){console.error("markdoc:check-visuals: no i
 let errors=0,checked=0;
 for(const p of paths){
  const original=fs.readFileSync(p,"utf8"),{body}=parseFrontmatter(original);
- if(!/\{%\s*(?:visual|graphics|model)\b/.test(body))continue;
+ if(!/\{%\s*(?:visual|graphics|model|process)\b/.test(body))continue;
  checked++;
  const issues=validateDocumentVisualizations(body);
  const offset=(original.slice(0,original.length-body.length).match(/\n/g)||[]).length;

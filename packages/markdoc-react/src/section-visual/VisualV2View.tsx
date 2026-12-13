@@ -1,49 +1,535 @@
 import { useId } from 'react'
+import type { CSSProperties } from 'react'
 import { ArticleVisualView } from './ArticleVisualView'
+import { layoutCycle } from './cycleLayout'
 import { NEW_VISUAL_TYPES, type ArticleVisualSpecV2, type NewVisualSpec } from './parse-v2'
 import type { ArticleVisualSpecV1 } from './types'
 
-const tones=['#2563eb','#0f766e','#a16207','#9333ea','#be185d','#475569']
-const fmt=(n:number)=>Number(n.toPrecision(5)).toLocaleString('en-US')
-type Cycle=Extract<NewVisualSpec,{type:'cycle'}>
-// Tarjan SCCs, then a deterministic topological layer for the condensation DAG.
-export function cycleLayout(spec:Cycle) {
- const adj=new Map(spec.nodes.map(n=>[n.id,[] as string[]]));for(const e of spec.edges)adj.get(e.from)!.push(e.to)
- let index=0;const ids=new Map<string,number>(),low=new Map<string,number>(),stack:string[]=[],active=new Set<string>(),groups:string[][]=[]
- function visit(v:string){ids.set(v,index);low.set(v,index++);stack.push(v);active.add(v);for(const w of adj.get(v)!){if(!ids.has(w)){visit(w);low.set(v,Math.min(low.get(v)!,low.get(w)!))}else if(active.has(w))low.set(v,Math.min(low.get(v)!,ids.get(w)!))}if(low.get(v)===ids.get(v)){const g:string[]=[];let w:string;do{w=stack.pop()!;active.delete(w);g.push(w)}while(w!==v);groups.push(g.reverse())}}
- for(const n of spec.nodes)if(!ids.has(n.id))visit(n.id)
- const groupOf=new Map<string,number>();groups.forEach((g,i)=>g.forEach(n=>groupOf.set(n,i)))
- const levels=groups.map(()=>0);for(let i=0;i<groups.length;i++)for(const e of spec.edges){const a=groupOf.get(e.from)!,b=groupOf.get(e.to)!;if(a!==b)levels[b]=Math.max(levels[b],levels[a]+1)}
- const pos=new Map<string,{x:number;y:number}>();const offsets=new Map<number,number>();let height=160
- groups.forEach((g,i)=>{const l=levels[i],r=g.length>1?Math.max(60,g.length*22):0;const y=(offsets.get(l)??20)+r+55;const x=110+l*250;g.forEach((id,j)=>{const angle=2*Math.PI*j/g.length-Math.PI/2;pos.set(id,{x:x+r*Math.cos(angle),y:y+r*Math.sin(angle)})});offsets.set(l,y+r+65);height=Math.max(height,y+r+75)})
- const xs=[...pos.values()].map(p=>p.x);const shift=Math.max(0,80-Math.min(...xs));for(const p of pos.values())p.x+=shift
- return {pos,width:Math.max(250,Math.max(...xs)+shift+85),height}
+type Cycle = Extract<NewVisualSpec, { type: 'cycle' }>
+type Distribution = Extract<NewVisualSpec, { type: 'distribution' }>
+type Bottleneck = Extract<NewVisualSpec, { type: 'bottleneck' }>
+type Layers = Extract<NewVisualSpec, { type: 'layers' }>
+type Heatmap = Extract<NewVisualSpec, { type: 'heatmap' }>
+type Decomposition = Extract<NewVisualSpec, { type: 'decomposition' }>
+type Part = Decomposition['parts'][number]
+
+const numberFormatter = new Intl.NumberFormat('en-US', { maximumFractionDigits: 3 })
+const fmt = (value: number) => numberFormatter.format(Number(value.toPrecision(6)))
+const same = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b))
+
+function isNewType(spec: ArticleVisualSpecV2): spec is NewVisualSpec {
+  return NEW_VISUAL_TYPES.includes(spec.type as (typeof NEW_VISUAL_TYPES)[number])
 }
-function CycleView({spec}:{spec:Cycle}){
- const id=useId(),{pos,width,height}=cycleLayout(spec)
- const label=(id:string)=>spec.nodes.find(n=>n.id===id)!.label
- return <><div className="md-visual-scroll"><svg viewBox={'0 0 '+width+' '+height} width={width} role="img" aria-label="Directed relationships">
- <defs><marker id={id} markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto"><path d="M0 0L7 3.5L0 7Z" fill="currentColor"/></marker></defs>
- {spec.edges.map((e,i)=>{const a=pos.get(e.from)!,b=pos.get(e.to)!;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);const ax=d?dx/d:0,ay=d?dy/d:0;const x1=a.x+ax*26,y1=a.y+ay*26,x2=b.x-ax*29,y2=b.y-ay*29;const off=spec.edges.some(k=>k.from===e.to&&k.to===e.from)?22:0;const cx=(x1+x2)/2-ay*off,cy=(y1+y2)/2+ax*off;return <g key={i}><path d={d?'M'+x1+' '+y1+' Q'+cx+' '+cy+' '+x2+' '+y2:'M'+(a.x-18)+' '+(a.y-18)+' C'+(a.x-55)+' '+(a.y-75)+' '+(a.x+55)+' '+(a.y-75)+' '+(a.x+18)+' '+(a.y-18)} fill="none" stroke="currentColor" markerEnd={'url(#'+id+')'}/>{e.polarity&&<text x={d?cx:a.x} y={d?cy-6:a.y-55} fill="currentColor" textAnchor="middle" fontSize="12">{e.polarity}</text>}</g>})}
- {spec.nodes.map(n=>{const p=pos.get(n.id)!;return <g key={n.id}><circle cx={p.x} cy={p.y} r="25" fill="var(--markdoc-surface)" stroke="currentColor"/><text x={p.x} y={p.y+4} textAnchor="middle" fill="currentColor" fontSize="12">{spec.nodes.indexOf(n)+1}</text></g>})}
- </svg></div><ol>{spec.nodes.map(n=><li key={n.id}>{n.label}{n.detail?' — '+n.detail:''}</li>)}</ol><ul>{spec.edges.map((e,i)=><li key={i}>{label(e.from)} → {label(e.to)} {e.polarity||''} {e.label||''}</li>)}</ul></>
+
+function CycleView({ spec, alt }: { spec: Cycle; alt: string }) {
+  const layout = layoutCycle(spec)
+  const raw = useId()
+  const id = 'mdv-' + raw.replace(/[^a-zA-Z0-9_-]/g, '')
+  const markers = [
+    ['positive', 'md-visual-arrow--positive'],
+    ['negative', 'md-visual-arrow--negative'],
+    ['neutral', 'md-visual-arrow--neutral'],
+  ] as const
+  const labelOf = (nodeId: string) => spec.nodes.find((node) => node.id === nodeId)?.label ?? nodeId
+
+  return (
+    <>
+      <div className="md-visual-scroll">
+        <svg
+          className="md-visual-svg md-visual-cycle"
+          viewBox={`0 0 ${layout.width} ${layout.height}`}
+          width={layout.width}
+          height={layout.height}
+          role="img"
+          aria-label={alt}
+        >
+          <defs>
+            {markers.map(([tone, className]) => (
+              <marker
+                key={tone}
+                id={`${id}-${tone}`}
+                markerWidth="8"
+                markerHeight="8"
+                refX="7"
+                refY="4"
+                orient="auto-start-reverse"
+                markerUnits="strokeWidth"
+              >
+                <path d="M0 0L8 4L0 8Z" className={`md-visual-arrow ${className}`} />
+              </marker>
+            ))}
+          </defs>
+          {layout.edges.map((edge, i) => (
+            <g
+              key={`${edge.from}-${edge.to}-${i}`}
+              className={`md-visual-edge md-visual-edge--${edge.marker}`}
+              data-kind={edge.kind}
+            >
+              <path
+                className="md-visual-edge-path"
+                d={edge.path}
+                fill="none"
+                markerEnd={`url(#${id}-${edge.marker})`}
+              />
+              {edge.text ? (
+                <>
+                  <rect
+                    className="md-visual-edge-label-bg"
+                    x={edge.labelX}
+                    y={edge.labelY}
+                    width={edge.labelWidth}
+                    height={edge.labelHeight}
+                    rx={4}
+                  />
+                  <text
+                    className="md-visual-edge-label"
+                    x={edge.labelX + edge.labelWidth / 2}
+                    y={edge.labelY + edge.labelHeight / 2 + 4}
+                    textAnchor="middle"
+                    fontSize={11}
+                  >
+                    {edge.text}
+                  </text>
+                </>
+              ) : null}
+            </g>
+          ))}
+          {layout.nodes.map((node) => (
+            <g key={node.id} className="md-visual-node">
+              <rect
+                className="md-visual-node-box"
+                x={node.x}
+                y={node.y}
+                width={node.width}
+                height={node.height}
+                rx={9}
+              />
+              {node.lines.map((line, i) => (
+                <text
+                  key={`label-${i}`}
+                  className="md-visual-node-label"
+                  x={node.cx}
+                  y={node.y + 16 + i * 16}
+                  textAnchor="middle"
+                  fontSize={12}
+                >
+                  {line}
+                </text>
+              ))}
+              {node.detailLines.map((line, i) => (
+                <text
+                  key={`detail-${i}`}
+                  className="md-visual-node-detail"
+                  x={node.cx}
+                  y={node.y + 16 + node.lines.length * 16 + i * 14}
+                  textAnchor="middle"
+                  fontSize={10}
+                >
+                  {line}
+                </text>
+              ))}
+            </g>
+          ))}
+        </svg>
+      </div>
+      <div className="md-visual-key" aria-hidden="true">
+        <span className="md-visual-key-item md-visual-key-item--positive">+ 正の影響</span>
+        <span className="md-visual-key-item md-visual-key-item--negative">− 負の影響</span>
+        <span className="md-visual-key-item md-visual-key-item--neutral">? 不明</span>
+      </div>
+      <ul className="md-visual-sr-only">
+        {spec.edges.map((edge, i) => (
+          <li key={i}>
+            {labelOf(edge.from)} → {labelOf(edge.to)}
+            {edge.label ? `: ${edge.label}` : ''}
+            {edge.polarity ? ` (${edge.polarity})` : ''}
+          </li>
+        ))}
+      </ul>
+    </>
+  )
 }
-function Distribution({spec}:{spec:Extract<NewVisualSpec,{type:'distribution'}>}){
- const pts=spec.series.flatMap(s=>s.points),min=Math.min(...pts.map(p=>p.value)),max=Math.max(...pts.map(p=>p.value)),top=Math.max(...pts.map(p=>p.density),1e-100)
- const x=(v:number)=>48+510*(v-min)/(max-min),y=(v:number)=>176-146*v/top
- return <><svg viewBox="0 0 600 215" width="100%" role="img" aria-label={spec.axisLabel+' distribution'}><path d="M48 18V176H558" stroke="currentColor" fill="none"/><text x="45" y="16" fill="currentColor" fontSize="11">density</text><text x="48" y="191" fill="currentColor" fontSize="11">{fmt(min)}</text><text x="558" y="191" fill="currentColor" fontSize="11" textAnchor="end">{fmt(max)}</text><text x="300" y="209" fill="currentColor" textAnchor="middle" fontSize="12">{spec.axisLabel}{spec.unit?' ('+spec.unit+')':''}</text>{spec.series.map((s,i)=><polyline key={i} points={s.points.map(p=>x(p.value)+','+y(p.density)).join(' ')} fill="none" stroke={tones[i]} strokeWidth="2.5" strokeDasharray={i?String(3+i*2)+' 3':undefined}/>)}</svg><p>Basis: {spec.basis}; shared density scale (max {fmt(top)}).</p><ul>{spec.series.map((s,i)=><li key={i}><span style={{color:tones[i]}}>● </span>{s.label}</li>)}</ul></>
+
+function DistributionView({ spec }: { spec: Distribution }) {
+  const width = 640
+  const height = 270
+  const left = 68
+  const right = 22
+  const top = 24
+  const bottom = 58
+  const points = spec.series.flatMap((series) => series.points)
+  const min = Math.min(...points.map((point) => point.value))
+  const max = Math.max(...points.map((point) => point.value))
+  const peakValue = Math.max(...points.map((point) => point.density))
+  const peak = peakValue > 0 ? peakValue : 1
+  const x = (value: number) => left + ((value - min) / (max - min)) * (width - left - right)
+  const y = (density: number) => height - bottom - (density / peak) * (height - top - bottom)
+  const base = height - bottom
+  const xTicks = [min, (min + max) / 2, max]
+  const yTicks = peakValue > 0 ? [0, peak / 2, peak] : [0]
+  const unit = spec.unit ? ` ${spec.unit}` : ''
+  const labelFor = (point: number) => `${fmt(point)}${unit}`
+
+  return (
+    <>
+      <div className="md-visual-scroll">
+        <svg
+          className="md-visual-svg md-visual-distribution"
+          viewBox={`0 0 ${width} ${height}`}
+          width={width}
+          height={height}
+          role="img"
+          aria-label={`${spec.title}: ${spec.axisLabel} distribution, shared axis ${fmt(min)} to ${fmt(max)}${unit}, density peak ${fmt(peakValue)}`}
+        >
+          <g className="md-visual-grid">
+            {yTicks.map((tick) => (
+              <line key={`y-${tick}`} x1={left} x2={width - right} y1={y(tick)} y2={y(tick)} />
+            ))}
+            {xTicks.map((tick) => (
+              <line key={`x-${tick}`} x1={x(tick)} x2={x(tick)} y1={top} y2={base} />
+            ))}
+          </g>
+          <path className="md-visual-axis" d={`M${left} ${top}V${base}H${width - right}`} fill="none" />
+          {yTicks.map((tick) => (
+            <text key={`yt-${tick}`} className="md-visual-tick" x={left - 8} y={y(tick) + 4} textAnchor="end" fontSize={11}>
+              {fmt(tick)}
+            </text>
+          ))}
+          {xTicks.map((tick, i) => (
+            <text
+              key={`xt-${tick}`}
+              className="md-visual-tick"
+              x={x(tick)}
+              y={base + 17}
+              textAnchor={i === 0 ? 'start' : i === xTicks.length - 1 ? 'end' : 'middle'}
+              fontSize={11}
+            >
+              {labelFor(tick)}
+            </text>
+          ))}
+          <text className="md-visual-axis-label" x={width / 2} y={height - 12} textAnchor="middle" fontSize={12}>
+            {spec.axisLabel}
+            {spec.unit ? ` (${spec.unit})` : ''}
+          </text>
+          <text className="md-visual-axis-label" x={left - 8} y={top - 8} textAnchor="end" fontSize={11}>
+            密度
+          </text>
+          {spec.series.map((series, i) => {
+            const coords = series.points.map((point) => `${x(point.value)},${y(point.density)}`).join(' ')
+            const first = series.points[0]
+            const last = series.points[series.points.length - 1]
+            const area = `M${x(first.value)} ${base} L${coords.replaceAll(' ', ' L')} L${x(last.value)} ${base} Z`
+            return (
+              <g key={series.label} className={`md-visual-series md-visual-series--${i % 6}`}>
+                <path className="md-visual-series-area" d={area} />
+                <polyline className="md-visual-series-line" points={coords} fill="none" />
+                {series.points.map((point) => (
+                  <circle key={point.value} className="md-visual-series-dot" cx={x(point.value)} cy={y(point.density)} r={2.6} />
+                ))}
+              </g>
+            )
+          })}
+        </svg>
+      </div>
+      <div className="md-visual-meta">
+        <ul className="md-visual-legend">
+          {spec.series.map((series, i) => (
+            <li key={series.label}>
+              <span className={`md-visual-swatch md-visual-series--${i % 6}`} />
+              {series.label}
+              <span className="md-visual-legend-meta">{series.points.length} 点</span>
+            </li>
+          ))}
+        </ul>
+        <p className="md-visual-note">
+          根拠: <strong>{spec.basis}</strong> · 共通尺度: 値 {labelFor(min)}–{labelFor(max)} · 密度の最大 {fmt(peakValue)}
+        </p>
+      </div>
+    </>
+  )
 }
-function Body({spec}:{spec:NewVisualSpec}){
- switch(spec.type){
-  case 'cycle': return <CycleView spec={spec}/>
-  case 'distribution':return <Distribution spec={spec}/>
-  case 'bottleneck':{const values=spec.stages.map(s=>s.capacity/s.required),min=Math.min(...values),max=Math.max(...values,1);return <><p>Output: {fmt(min)} {spec.unit}</p>{spec.stages.map((s,i)=><div key={s.id}><div>{s.label}: {fmt(values[i])} {spec.unit}{values[i]===min?' (bottleneck)':''}</div><div className="md-visual-track"><div className="md-visual-bar" style={{width:values[i]/max*100+'%',background:values[i]===min?'#a16207':undefined}}/></div></div>)}</>}
-  case 'layers':return <ol className="md-visual-layers">{spec.layers.map((l,i)=><li key={i}><strong>{l.label}</strong>{l.detail&&<p>{l.detail}</p>}<ul>{l.items.map((v,j)=><li key={j}>{v.label}{v.detail?' — '+v.detail:''}</li>)}</ul></li>)}</ol>
-  case 'heatmap':{const map=new Map(spec.cells.map(c=>[JSON.stringify([c.row,c.column]),c.value]));const scale=spec.scale;const alpha=(v:number|string)=>scale.kind==='numeric'?(Number(v)-scale.min)/(scale.max-scale.min):scale.values.indexOf(String(v))/(scale.values.length-1);return <><p>Scale: {scale.kind==='numeric'?scale.min+' – '+scale.max:scale.values.join(' → ')}; — = missing</p><div className="md-visual-scroll"><table><thead><tr><th scope="col"> </th>{spec.columns.map(c=><th key={c.id} scope="col">{c.label}</th>)}</tr></thead><tbody>{spec.rows.map(r=><tr key={r.id}><th scope="row">{r.label}</th>{spec.columns.map(c=>{const v=map.get(JSON.stringify([r.id,c.id]));return <td key={c.id} style={{background:v==null?undefined:'rgba(37,99,235,'+(.08+alpha(v)*.25)+')'}}>{v??'—'}</td>})}</tr>)}</tbody></table></div></>}
-  case 'decomposition':{const children=(parts:typeof spec.parts)=><ul>{parts.map((p,i)=><li key={i}>{p.label}{p.value!==undefined?' — '+fmt(p.value)+' '+(spec.unit??''):''}{p.children&&children(p.children)}</li>)}</ul>;return <><strong>{spec.total.label}{spec.total.value!==undefined?' — '+fmt(spec.total.value)+' '+(spec.unit??''):''}</strong>{spec.mode==='quantitative'&&!!spec.total.value&&<div className="md-visual-stack">{spec.parts.map((p,i)=><div key={i} title={p.label} style={{width:p.value!/spec.total.value!*100+'%',background:tones[i%tones.length]}}/>)}</div>}{children(spec.parts)}</>}
- }
+
+function BottleneckView({ spec }: { spec: Bottleneck }) {
+  const ratios = spec.stages.map((stage) => stage.capacity / stage.required)
+  const minimum = Math.min(...ratios)
+  const maximum = Math.max(...ratios, Number.MIN_VALUE)
+  const tied = ratios.filter((ratio) => same(ratio, minimum)).length
+  return (
+    <>
+      <p className="md-visual-summary">
+        出力: <strong>{fmt(minimum)} {spec.unit}</strong>
+        {tied > 1 ? ` — ${tied} 工程が同率で最小` : ''}
+      </p>
+      <ol className="md-visual-bottlenecks">
+        {spec.stages.map((stage, i) => {
+          const bottleneck = same(ratios[i], minimum)
+          return (
+            <li key={stage.id} className="md-visual-bottleneck" data-bottleneck={bottleneck || undefined}>
+              <div className="md-visual-bottleneck-head">
+                <span className="md-visual-bottleneck-label">{stage.label}</span>
+                {bottleneck ? <span className="md-visual-badge">ボトルネック</span> : null}
+                <span className="md-visual-mono">
+                  {fmt(ratios[i])} {spec.unit}
+                </span>
+              </div>
+              <div className="md-visual-track">
+                <div
+                  className="md-visual-bar"
+                  style={{ width: `${Math.max(3, (ratios[i] / maximum) * 100)}%` }}
+                />
+              </div>
+              <div className="md-visual-note">
+                能力 {fmt(stage.capacity)} / 必要 {fmt(stage.required)} {spec.unit}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+    </>
+  )
 }
-export function VisualV2View({spec,alt,theme}:{spec:ArticleVisualSpecV2;alt:string;theme?:'light'|'dark'}){
- if(!NEW_VISUAL_TYPES.includes(spec.type as typeof NEW_VISUAL_TYPES[number]))return <ArticleVisualView spec={spec as ArticleVisualSpecV1} alt={alt} theme={theme}/>
- return <figure className="md-visual" aria-label={alt}><figcaption><strong>{spec.title}</strong>{spec.caption&&<p>{spec.caption}</p>}</figcaption><Body spec={spec as NewVisualSpec}/></figure>
+
+function LayersView({ spec }: { spec: Layers }) {
+  return (
+    <>
+      <ol className="md-visual-layers">
+        {spec.layers.map((layer, i) => {
+          const position = spec.layers.length === 1 ? 'top' : i === 0 ? 'top' : i === spec.layers.length - 1 ? 'bottom' : 'middle'
+          return (
+            <li key={`${layer.label}-${i}`} className="md-visual-layer" data-position={position}>
+              <div className="md-visual-layer-head">
+                <span className="md-visual-layer-pos" aria-hidden="true">
+                  {position === 'top' ? '上' : position === 'bottom' ? '下' : i + 1}
+                </span>
+                <strong>{layer.label}</strong>
+              </div>
+              {layer.detail ? <p className="md-visual-note">{layer.detail}</p> : null}
+              {layer.items.length ? (
+                <ul className="md-visual-layer-items">
+                  {layer.items.map((item, j) => (
+                    <li key={`${item.label}-${j}`}>
+                      <span>{item.label}</span>
+                      {item.detail ? <span className="md-visual-note"> — {item.detail}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          )
+        })}
+      </ol>
+      <p className="md-visual-note">記載順が上から下の積層を表します。色は順位を表しません。</p>
+    </>
+  )
+}
+
+function heatmapStyle(value: number | string, scale: Heatmap['scale']): CSSProperties | undefined {
+  if (value === null) return undefined
+  const ratio = scale.kind === 'numeric'
+    ? (Number(value) - scale.min) / (scale.max - scale.min)
+    : scale.values.indexOf(String(value)) / Math.max(1, scale.values.length - 1)
+  const strength = Math.round((0.14 + Math.max(0, Math.min(1, ratio)) * 0.76) * 100)
+  return { background: `color-mix(in srgb, var(--md-visual-heat) ${strength}%, transparent)` }
+}
+
+function HeatmapView({ spec }: { spec: Heatmap }) {
+  const cellKey = (row: string, column: string) => JSON.stringify([row, column])
+  const map = new Map(spec.cells.map((cell) => [cellKey(cell.row, cell.column), cell.value]))
+  const scale = spec.scale
+  const valueLabel = (value: number | string | null | undefined) =>
+    value === null || value === undefined ? '—' : typeof value === 'number' ? fmt(value) : value
+  return (
+    <>
+      <div className="md-visual-heat-legend" aria-hidden="true">
+        {scale.kind === 'numeric' ? (
+          <>
+            <span>{fmt(scale.min)}</span>
+            <span className="md-visual-heat-ramp" />
+            <span>{fmt(scale.max)}</span>
+          </>
+        ) : (
+          scale.values.map((value) => (
+            <span key={value} className="md-visual-heat-key">
+              <span
+                className="md-visual-swatch"
+                style={heatmapStyle(value, scale)}
+              />
+              {value}
+            </span>
+          ))
+        )}
+        <span className="md-visual-heat-missing">— 欠損</span>
+      </div>
+      <div className="md-visual-scroll">
+        <table className="md-visual-heatmap">
+          <caption className="md-visual-sr-only">
+            {spec.title}。尺度は{scale.kind === 'numeric' ? `数値 ${fmt(scale.min)} から ${fmt(scale.max)}` : `順序 ${scale.values.join('、')}`}。— は欠損で、0 ではありません。
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col" />
+              {spec.columns.map((column) => (
+                <th key={column.id} scope="col">
+                  {column.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {spec.rows.map((row) => (
+              <tr key={row.id}>
+                <th scope="row">{row.label}</th>
+                {spec.columns.map((column) => {
+                  const value = map.get(cellKey(row.id, column.id))
+                  const missing = value === null || value === undefined
+                  return (
+                    <td
+                      key={column.id}
+                      className={missing ? 'md-visual-heat-missing-cell' : 'md-visual-heat-cell'}
+                      style={missing ? undefined : heatmapStyle(value, spec.scale)}
+                      data-missing={missing || undefined}
+                    >
+                      {valueLabel(value)}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
+function DecompositionView({ spec }: { spec: Decomposition }) {
+  const quantitative = spec.mode === 'quantitative'
+  const total = spec.total.value
+  const share = (value: number | undefined) =>
+    quantitative && total && value !== undefined ? Math.round((value / total) * 1000) / 10 : undefined
+
+  const renderParts = (parts: Part[], depth: number) => (
+    <ul className={depth === 0 ? 'md-visual-tree' : 'md-visual-tree md-visual-tree--nested'}>
+      {parts.map((part, i) => {
+        const percent = share(part.value)
+        return (
+          <li key={`${part.label}-${i}`} className="md-visual-tree-item">
+            <span className="md-visual-tree-label">{part.label}</span>
+            {quantitative && part.value !== undefined ? (
+              <span className="md-visual-tree-value">
+                {fmt(part.value)} {spec.unit ?? ''}
+                {percent !== undefined ? ` · ${percent}%` : ''}
+              </span>
+            ) : null}
+            {part.children?.length ? renderParts(part.children, depth + 1) : null}
+          </li>
+        )
+      })}
+    </ul>
+  )
+
+  return (
+    <>
+      <p className="md-visual-summary">
+        <strong>{spec.total.label}</strong>
+        {quantitative && total !== undefined ? ` — ${fmt(total)} ${spec.unit ?? ''}` : ''}
+      </p>
+      {quantitative && total !== undefined && total > 0 ? (
+        <div className="md-visual-stack" role="img" aria-label={`${spec.total.label}の内訳`}>
+          {spec.parts.map((part, i) => (
+            <div
+              key={`${part.label}-${i}`}
+              className={`md-visual-stack-part md-visual-series--${i % 6}`}
+              style={{ width: `${((part.value ?? 0) / total) * 100}%` }}
+              title={`${part.label}: ${fmt(part.value ?? 0)} ${spec.unit ?? ''}`}
+            />
+          ))}
+        </div>
+      ) : null}
+      {quantitative && total === 0 ? <p className="md-visual-note">合計が 0 のため構成比は表示しません。</p> : null}
+      {quantitative ? (
+        <ul className="md-visual-legend">
+          {spec.parts.map((part, i) => (
+            <li key={`${part.label}-legend-${i}`}>
+              <span className={`md-visual-swatch md-visual-series--${i % 6}`} />
+              {part.label}
+              <span className="md-visual-legend-meta">
+                {fmt(part.value ?? 0)} {spec.unit ?? ''}
+                {share(part.value) !== undefined ? ` · ${share(part.value)}%` : ''}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {renderParts(spec.parts, 0)}
+    </>
+  )
+}
+
+function Body({ spec, alt }: { spec: NewVisualSpec; alt: string }) {
+  switch (spec.type) {
+    case 'cycle':
+      return <CycleView spec={spec} alt={alt} />
+    case 'distribution':
+      return <DistributionView spec={spec} />
+    case 'bottleneck':
+      return <BottleneckView spec={spec} />
+    case 'layers':
+      return <LayersView spec={spec} />
+    case 'heatmap':
+      return <HeatmapView spec={spec} />
+    case 'decomposition':
+      return <DecompositionView spec={spec} />
+  }
+}
+
+export function VisualV2View({
+  spec,
+  alt,
+  theme = 'light',
+}: {
+  spec: ArticleVisualSpecV2
+  alt: string
+  theme?: 'light' | 'dark'
+}) {
+  const titleId = useId()
+  const captionId = useId()
+  const altId = useId()
+
+  if (!isNewType(spec)) {
+    return <ArticleVisualView spec={spec as ArticleVisualSpecV1} alt={alt} theme={theme} />
+  }
+
+  const describesAlt = alt.trim() !== '' && alt !== spec.title
+
+  return (
+    <figure
+      className={`md-visual article-visual--${theme}`}
+      aria-labelledby={titleId}
+      aria-describedby={[describesAlt ? altId : null, spec.caption ? captionId : null].filter(Boolean).join(' ') || undefined}
+      data-visual-type={spec.type}
+    >
+      <figcaption className="md-visual-caption">
+        <span className="md-visual-kicker" aria-hidden="true" translate="no">
+          {spec.type}
+        </span>
+        <p id={titleId} className="md-visual-title">
+          {spec.title}
+        </p>
+        {spec.caption ? (
+          <p id={captionId} className="md-visual-note">
+            {spec.caption}
+          </p>
+        ) : null}
+      </figcaption>
+      {describesAlt ? (
+        <p id={altId} className="md-visual-sr-only">
+          {alt}
+        </p>
+      ) : null}
+      <div className="md-visual-body">
+        <Body spec={spec} alt={alt} />
+      </div>
+    </figure>
+  )
 }
