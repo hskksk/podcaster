@@ -2,15 +2,8 @@
 
 import Markdoc, { type RenderableTreeNodes } from "@markdoc/markdoc";
 import {
-  Badge,
-  CodeFence,
-  Details,
-  Diagram,
-  Kbd,
+  builtinComponents,
   MarkdocProvider,
-  Math,
-  Tab,
-  Tabs,
   createD2Renderer,
   createMermaidRenderer,
   type D2Like,
@@ -37,14 +30,7 @@ const siteComponents = {
 };
 
 const markdocComponents = {
-  Badge,
-  CodeFence,
-  Details,
-  Diagram,
-  Kbd,
-  Math,
-  Tab,
-  Tabs,
+  ...builtinComponents,
   ...siteComponents,
 };
 

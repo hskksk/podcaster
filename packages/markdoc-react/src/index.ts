@@ -82,3 +82,9 @@ export type {
   VizHandlerContext,
   VizMountResult,
 } from './adapters/types'
+
+export { Visual } from './components/Visual'
+export { Graphics } from './components/Graphics'
+export { Model } from './components/Model'
+export type { GraphicsSpec } from './graphics/schema'
+export type { ModelSpec } from './model/schema'

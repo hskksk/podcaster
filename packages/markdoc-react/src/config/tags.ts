@@ -2,6 +2,13 @@ import Markdoc from '@markdoc/markdoc'
 import type { Config, Node, Schema } from '@markdoc/markdoc'
 import { firstContentFence, resolveBlockSource } from './blockSource'
 
+import { parseVisualSpec } from '../section-visual/parse-visual'
+
+import { declarativeTag } from './declarativeTag'
+import { parseGraphicsSpec } from '../graphics/schema'
+
+import { parseModelSpec } from '../model/schema'
+
 const { Tag } = Markdoc
 
 export const callout: Schema = {
@@ -118,6 +125,29 @@ export const graph: Schema = {
   },
 }
 
+export const visual: Schema = {
+  render: 'Visual',
+  attributes: {
+    engine: { type: String, required: true },
+    version: { type: String, required: true },
+    alt: { type: String, required: true },
+  },
+  transform(node: Node, config: Config) {
+    const attributes = node.transformAttributes(config)
+    const fence = firstContentFence(node)
+    const source = node.children.length === 1 && fence?.attributes.language === 'json'
+      ? fence.attributes.content : undefined
+    const result = parseVisualSpec(attributes.engine, attributes.version, attributes.alt, source)
+    return new Tag('Visual', result.ok
+      ? { visual: result.spec }
+      : { alt: typeof attributes.alt === 'string' ? attributes.alt.slice(0, 240) : 'Diagram unavailable' }, [])
+  },
+}
+
+export const graphics = declarativeTag('Graphics', parseGraphicsSpec)
+
+export const model = declarativeTag('Model', parseModelSpec)
+
 export const builtinTags: Record<string, Schema> = {
   callout,
   tabs,
@@ -129,4 +159,7 @@ export const builtinTags: Record<string, Schema> = {
   diagram,
   chart,
   graph,
+  visual,
+  graphics,
+  model,
 }

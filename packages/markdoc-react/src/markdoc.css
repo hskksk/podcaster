@@ -1,3 +1,5 @@
+@import './article-visual-board.css';
+
 :where(.markdoc-root) {
   --markdoc-border: color-mix(in srgb, currentColor 18%, transparent);
   --markdoc-muted: color-mix(in srgb, currentColor 60%, transparent);
@@ -506,5 +508,24 @@
 }
 
 /* Article Visual engine (section-visuals sidecar) */
-@import './article-visual-board.css';
+.md-visual { margin: 1rem 0; padding: 1rem; border: 1px solid var(--markdoc-border); border-radius: var(--markdoc-radius); min-width:0; }
+.md-visual figcaption { margin-bottom: .75rem; }
+.md-visual-scroll { overflow: auto; max-width: 100%; }
+.md-visual-scroll svg { max-width:none; }
+.md-visual-track { background:var(--markdoc-surface); height:.75rem; border-radius:.25rem; margin:.25rem 0 .75rem; overflow:hidden; }
+.md-visual-bar { background:#2563eb; height:100%; }
+.md-visual-layers { list-style:none; padding:0!important; }
+.md-visual-layers > li { border:1px solid var(--markdoc-border); padding:.65rem; margin:.4rem 0; border-radius:.3rem; }
+.md-visual-stack { display:flex; height:1.25rem; overflow:hidden; border-radius:.25rem; }
 
+.md-graphics svg { display:block; width:100%; height:auto; overflow:visible; }
+
+.md-model-controls { display:grid; gap:.8rem; margin-bottom:1rem; }
+.md-model-controls label { display:block; font-weight:600; }
+.md-model-controls input[type=range] { width:100%; accent-color:#2563eb; }
+.md-model-controls input[type=number], .md-model-controls button { color:inherit; background:var(--markdoc-surface); border:1px solid var(--markdoc-border); padding:.4rem .6rem; border-radius:.3rem; }
+.md-model-controls button { justify-self:start; cursor:pointer; }
+.md-model-output { padding:.8rem 0; border-top:1px solid var(--markdoc-border); }
+.md-model-metric { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:space-between; align-items:baseline; }
+.md-model-metric strong { font-size:1.4em; font-variant-numeric:tabular-nums; }
+@media print { .md-model-controls button {display:none} }
