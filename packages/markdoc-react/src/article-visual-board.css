@@ -641,12 +641,26 @@
   font-weight: 600;
 }
 
+/* Fallbacks render outside `.article-visual`, so resolve tokens here. */
 .article-visual-fallback {
+  --av-line: var(--markdoc-av-line, var(--markdoc-border, #c4ccd4));
+  --av-fill: var(--markdoc-av-fill, var(--markdoc-surface, #e9edf2));
   border: 1px solid var(--av-line);
   border-radius: 0.55rem;
   padding: 0.75rem;
   font-size: 0.9rem;
+  color: inherit;
   background: var(--av-fill);
+}
+
+.article-visual-fallback p {
+  margin: 0;
+}
+
+.article-visual-fallback p + p {
+  margin-top: 0.35rem;
+  font-size: 0.85rem;
+  opacity: 0.75;
 }
 
 
@@ -692,4 +706,20 @@
 @container av-quality (max-width: 16rem) {
   .article-visual__cards[data-count] .article-visual__card {flex-basis:100%}
   .article-visual__pros-cons-list {padding:.5rem .3rem}
+}
+
+/* Hosts can force the dark palette with the `theme` prop. */
+.article-visual--dark {
+  --av-accent: var(--markdoc-accent, #f0b429);
+  --av-accent-fg: var(--markdoc-accent-fg, #1a1205);
+  --av-blue: var(--markdoc-av-blue, #7aa2ff);
+  --av-blue-deep: var(--markdoc-av-blue-deep, #5b82e6);
+  --av-slate: var(--markdoc-av-slate, #aab4c0);
+  --av-ink: var(--markdoc-fg, #ededed);
+  --av-muted: var(--markdoc-muted, #b8b8b8);
+  --av-panel: var(--markdoc-panel, #16181d);
+  --av-line: var(--markdoc-av-line, #3a4048);
+  --av-fill: var(--markdoc-av-fill, #242933);
+  --av-fill-blue: var(--markdoc-av-fill-blue, #1d2a44);
+  --av-on-light: var(--markdoc-av-on-light, #f5f5f5);
 }

@@ -250,7 +250,7 @@ function stripVisualizationSegments(segments: Segment[]): Segment[] {
   for (let i = 0; i < segments.length; i++) {
     const before = segments[i], payload = segments[i+1], after = segments[i+2];
     if (before.kind === "text" && payload?.kind === "fence" && payload.lang === "json" && after?.kind === "text") {
-      const match = /(?:^|\n)[ \t]*\{%\s*(visual|graphics|model)\b([^\n]*?)%\}[ \t]*\r?\n(?:[ \t]*\r?\n)*$/.exec(before.value);
+      const match = /(?:^|\n)[ \t]*\{%\s*(visual|graphics|model|process)\b([^\n]*?)%\}[ \t]*\r?\n(?:[ \t]*\r?\n)*$/.exec(before.value);
       if (match) {
         const end = new RegExp("^\\r?\\n(?:[ \\t]*\\r?\\n)*[ \\t]*\\{%\\s*/" + match[1] + "\\s*%\\}[ \\t]*(?=\\r?\\n|$)").exec(after.value);
         if (end) {

@@ -1,8 +1,10 @@
-# Declarative visualizations
+# 可視化カタログ
 
-All numbers are illustrative; these fixtures are not factual claims.
+図の種類と用途が分かるサンプル集です。数値は説明用です。
 
-## Example 1
+## Article Visual v1 の基本図
+
+### カードで要点を並べる
 
 {% visual engine="article-visual" version="1" alt="Three capabilities" %}
 ```json
@@ -24,7 +26,7 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /visual %}
 
-## Example 2
+### 短い手順を順番に示す
 
 {% visual engine="article-visual" version="1" alt="From input to result" %}
 ```json
@@ -47,7 +49,7 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /visual %}
 
-## Example 3
+### 要求と応答のやり取り
 
 {% visual engine="article-visual" version="1" alt="Request and response" %}
 ```json
@@ -80,50 +82,23 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /visual %}
 
-## Example 4
+### 同じ評価軸で二案を比較する
 
-{% visual engine="article-visual" version="1" alt="Two approaches" %}
+{% visual engine="article-visual" version="1" alt="常設権限と短命な能力を比較する" %}
 ```json
 {
   "type": "comparison",
-  "title": "Two approaches",
-  "sides": [
-    {
-      "label": "A"
-    },
-    {
-      "label": "B"
-    }
-  ],
+  "title": "常設権限を短命な能力へ置き換える",
+  "sides": [{ "label": "常設権限" }, { "label": "短命な能力", "emphasis": true }],
   "rows": [
-    {
-      "axis": "Setup",
-      "cells": [
-        {
-          "label": "Manual"
-        },
-        {
-          "label": "Automatic"
-        }
-      ]
-    },
-    {
-      "axis": "Maintenance",
-      "cells": [
-        {
-          "label": "Local"
-        },
-        {
-          "label": "Shared"
-        }
-      ]
-    }
+    { "axis": "有効期間", "cells": [{ "label": "失効まで残る" }, { "label": "必要な時間だけ" }] },
+    { "axis": "漏えい時", "cells": [{ "label": "長期間悪用" }, { "label": "時間経過で失効" }] }
   ]
 }
 ```
 {% /visual %}
 
-## Example 5
+### 選択肢の利点と注意点
 
 {% visual engine="article-visual" version="1" alt="Trade-offs" %}
 ```json
@@ -158,7 +133,7 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /visual %}
 
-## Example 6
+### 親子関係をツリーで示す
 
 {% visual engine="article-visual" version="1" alt="System" %}
 ```json
@@ -180,42 +155,32 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /visual %}
 
-## Example 7
+### 分岐・合流する依存関係
 
-{% visual engine="article-visual" version="1" alt="Dependency" %}
+矢印は公開に必要な依存関係を示します。検証と承認が両方そろうと公開できます。
+
+{% visual engine="article-visual" version="1" alt="依頼が検証と承認に分かれ、両方がそろうと公開に合流する" %}
 ```json
 {
   "type": "flow",
-  "title": "Dependency",
+  "title": "検証と承認がそろうと公開できる",
   "nodes": [
-    {
-      "id": "a",
-      "label": "Input"
-    },
-    {
-      "id": "b",
-      "label": "Check"
-    },
-    {
-      "id": "c",
-      "label": "Output"
-    }
+    { "id": "request", "label": "公開の依頼", "icon": "document" },
+    { "id": "check", "label": "形式の検証", "icon": "shield" },
+    { "id": "approve", "label": "公開の承認" },
+    { "id": "publish", "label": "公開", "emphasis": true, "icon": "service" }
   ],
   "edges": [
-    {
-      "from": "a",
-      "to": "b"
-    },
-    {
-      "from": "b",
-      "to": "c"
-    }
+    { "from": "request", "to": "check" },
+    { "from": "request", "to": "approve" },
+    { "from": "check", "to": "publish" },
+    { "from": "approve", "to": "publish" }
   ]
 }
 ```
 {% /visual %}
 
-## Example 8
+### 影響と労力の二軸で分類する
 
 {% visual engine="article-visual" version="1" alt="Decision space" %}
 ```json
@@ -244,113 +209,75 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /visual %}
 
-## Example 9
+### 同じ単位の値を棒で比較する
 
-{% visual engine="article-visual" version="1" alt="Illustrative quantities" %}
+{% visual engine="article-visual" version="1" alt="権限の有効期間を短縮する" %}
 ```json
 {
   "type": "chart",
-  "title": "Illustrative quantities",
+  "title": "権限の有効期間を短縮する",
   "variant": "bar",
-  "unit": "items",
+  "unit": "分",
   "values": [
-    {
-      "label": "A",
-      "value": 12
-    },
-    {
-      "label": "B",
-      "value": 25
-    }
+    { "label": "常設キー", "value": 1440 },
+    { "label": "短命な能力", "value": 15, "emphasis": true }
   ]
 }
 ```
 {% /visual %}
 
-## Example 10
+## Article Visual v2 の意味図
 
-{% visual engine="article-visual" version="2" alt="Feedback" %}
+### 双方向の因果と自己ループ
+
+{% visual engine="article-visual" version="2" alt="睡眠不足が集中力を下げ、さらに睡眠不足を招く悪循環。焦りは睡眠不足を強める自己ループを持ち、集中力低下から睡眠不足へ戻る双方向の関係。" %}
 ```json
 {
   "type": "cycle",
-  "title": "Feedback",
+  "title": "睡眠不足は集中力を下げ、さらなる睡眠不足を招く",
   "nodes": [
-    {
-      "id": "a",
-      "label": "Use"
-    },
-    {
-      "id": "b",
-      "label": "Learning"
-    },
-    {
-      "id": "c",
-      "label": "Quality"
-    }
+    { "id": "sleep", "label": "睡眠不足" },
+    { "id": "focus", "label": "集中力低下" },
+    { "id": "anxiety", "label": "焦り" }
   ],
   "edges": [
-    {
-      "from": "a",
-      "to": "b",
-      "polarity": "+"
-    },
-    {
-      "from": "b",
-      "to": "c",
-      "polarity": "+"
-    },
-    {
-      "from": "c",
-      "to": "a",
-      "polarity": "+"
-    }
+    { "from": "sleep", "to": "focus", "label": "注意力が落ちる", "polarity": "+" },
+    { "from": "focus", "to": "sleep", "label": "作業が長引く", "polarity": "+" },
+    { "from": "anxiety", "to": "sleep", "label": "寝つきが悪くなる", "polarity": "+" },
+    { "from": "anxiety", "to": "anxiety", "label": "自己強化", "polarity": "+" }
   ]
 }
 ```
 {% /visual %}
 
-## Example 11
+### 二つの分布の広がりを比較する
 
-{% visual engine="article-visual" version="2" alt="Illustrative distributions" %}
+{% visual engine="article-visual" version="2" alt="平日と休日の起床時刻の分布。平日は7時前後に集中し、休日は遅く広がる。説明用の例示データで、単位は時。" %}
 ```json
 {
   "type": "distribution",
-  "title": "Illustrative distributions",
-  "axisLabel": "Score",
+  "title": "平日と休日の起床時刻",
+  "axisLabel": "起床時刻",
+  "unit": "時",
   "basis": "illustrative",
+  "caption": "説明用の例示データで、観測値ではない。",
   "series": [
     {
-      "label": "Before",
+      "label": "平日",
       "points": [
-        {
-          "value": 0,
-          "density": 0
-        },
-        {
-          "value": 1,
-          "density": 1
-        },
-        {
-          "value": 2,
-          "density": 0
-        }
+        { "value": 5.5, "density": 0.1 },
+        { "value": 6.5, "density": 0.8 },
+        { "value": 7.5, "density": 0.4 },
+        { "value": 8.5, "density": 0.1 }
       ]
     },
     {
-      "label": "After",
+      "label": "休日",
       "points": [
-        {
-          "value": 1,
-          "density": 0
-        },
-        {
-          "value": 2,
-          "density": 1
-        },
-        {
-          "value": 3,
-          "density": 0
-        }
+        { "value": 5.5, "density": 0.05 },
+        { "value": 6.5, "density": 0.3 },
+        { "value": 7.5, "density": 0.7 },
+        { "value": 8.5, "density": 0.5 }
       ]
     }
   ]
@@ -358,74 +285,56 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /visual %}
 
-## Example 12
+### 工程の処理能力と同率のボトルネック
 
-{% visual engine="article-visual" version="2" alt="Capacity" %}
+各工程の能力を 1 件あたりの必要量で割って比較します。最小値が同じ工程は両方表示します。
+
+{% visual engine="article-visual" version="2" alt="申請処理の工程別処理能力。受付と一次審査がともに毎時60件で同率の最小、最終承認は毎時100件。単位は件/時。" %}
 ```json
 {
   "type": "bottleneck",
-  "title": "Capacity",
-  "unit": "items/hour",
+  "title": "申請処理の工程別処理能力",
+  "unit": "件/時",
   "stages": [
-    {
-      "id": "a",
-      "label": "Production",
-      "capacity": 100,
-      "required": 1
-    },
-    {
-      "id": "b",
-      "label": "Check",
-      "capacity": 20,
-      "required": 1
-    },
-    {
-      "id": "c",
-      "label": "Delivery",
-      "capacity": 60,
-      "required": 1
-    }
+    { "id": "receive", "label": "受付", "capacity": 120, "required": 2 },
+    { "id": "review", "label": "一次審査", "capacity": 90, "required": 1.5 },
+    { "id": "approve", "label": "最終承認", "capacity": 100, "required": 1 }
   ]
 }
 ```
 {% /visual %}
 
-## Example 13
+### 役割の異なる層を順に並べる
 
-{% visual engine="article-visual" version="2" alt="Technology stack" %}
+{% visual engine="article-visual" version="2" alt="データ公開の3層。取り込み層、変換層、公開層の順に積み上がる。色ではなく記載順が関係を表す。" %}
 ```json
 {
   "type": "layers",
-  "title": "Technology stack",
+  "title": "データ公開の層",
   "layers": [
     {
-      "label": "Application",
-      "items": [
-        {
-          "label": "UI"
-        },
-        {
-          "label": "API"
-        }
-      ]
+      "label": "取り込み層",
+      "detail": "外部データを検証して受け取る",
+      "items": [{ "label": "受信" }, { "label": "スキーマ検証" }]
     },
     {
-      "label": "Infrastructure",
-      "items": [
-        {
-          "label": "Compute"
-        },
-        {
-          "label": "Storage"
-        }
-      ]
+      "label": "変換層",
+      "detail": "正規化と集計を行う",
+      "items": [{ "label": "クレンジング" }, { "label": "集計" }]
+    },
+    {
+      "label": "公開層",
+      "detail": "利用者向けに配信する",
+      "items": [{ "label": "API" }, { "label": "ダッシュボード" }]
     }
   ]
 }
 ```
 {% /visual %}
 
-## Example 14
+### 段階評価のヒートマップ
+
+低・中・高のような順序付きの評価を並べます。評価がないセルは欠損として表示します。
 
 {% visual engine="article-visual" version="2" alt="Illustrative comparison" %}
 ```json
@@ -486,7 +395,43 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /visual %}
 
-## Example 15
+### 数値のヒートマップ
+
+0〜100 の共通尺度で数値を比較します。欠損値のセルは 0 と区別できます。
+
+{% visual engine="article-visual" version="2" alt="地域と時間帯別の混雑度。数値は0から100。東京の昼は欠損で、ゼロではない。" %}
+```json
+{
+  "type": "heatmap",
+  "title": "時間帯別の混雑度",
+  "caption": "値は混雑度で、0から100の数値。欠損はゼロではない。",
+  "rows": [
+    { "id": "hokkaido", "label": "北海道" },
+    { "id": "tokyo", "label": "東京" },
+    { "id": "osaka", "label": "大阪" }
+  ],
+  "columns": [
+    { "id": "morning", "label": "朝" },
+    { "id": "noon", "label": "昼" },
+    { "id": "night", "label": "夜" }
+  ],
+  "cells": [
+    { "row": "hokkaido", "column": "morning", "value": 20 },
+    { "row": "hokkaido", "column": "noon", "value": 35 },
+    { "row": "hokkaido", "column": "night", "value": 15 },
+    { "row": "tokyo", "column": "morning", "value": 85 },
+    { "row": "tokyo", "column": "noon", "value": null },
+    { "row": "tokyo", "column": "night", "value": 70 },
+    { "row": "osaka", "column": "morning", "value": 60 },
+    { "row": "osaka", "column": "noon", "value": 55 },
+    { "row": "osaka", "column": "night", "value": 45 }
+  ],
+  "scale": { "kind": "numeric", "min": 0, "max": 100 }
+}
+```
+{% /visual %}
+
+### 内訳の中にさらに内訳がある構成
 
 {% visual engine="article-visual" version="2" alt="Allocation" %}
 ```json
@@ -523,7 +468,9 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /visual %}
 
-## Example 16
+## Graphics の作図
+
+### 自由な図形と自動配置
 
 {% graphics version="1" alt="Basic shapes and automatic layouts" %}
 ```json
@@ -719,7 +666,9 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /graphics %}
 
-## Example 17
+## Model の入力と再計算
+
+### 価格を変えたときの需要と売上
 
 {% model version="1" alt="Price elasticity (illustrative)" %}
 ```json
@@ -780,7 +729,9 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /model %}
 
-## Example 18
+### 工程能力を変えたときの生産量
+
+入力から工程ごとの能力と全体の生産量を再計算します。
 
 {% model version="1" alt="Production bottleneck" %}
 ```json
@@ -844,7 +795,7 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /model %}
 
-## Example 19
+### 失敗ゼロで必要な試行回数
 
 {% model version="1" alt="Zero-failure test count (independent trials)" %}
 ```json
@@ -889,7 +840,7 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /model %}
 
-## Example 20
+### 収入の配分を変えたときの内訳
 
 {% model version="1" alt="Income allocation" %}
 ```json
@@ -973,7 +924,7 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /model %}
 
-## Example 21
+### 私的便益と社会的便益の比較
 
 {% model version="1" alt="Social vs private benefit" %}
 ```json
@@ -1034,7 +985,7 @@ All numbers are illustrative; these fixtures are not factual claims.
 ```
 {% /model %}
 
-## Example 22
+### 複利の伸び方を条件別に比較する
 
 {% model version="1" alt="Compound growth" %}
 ```json

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react'
 import { Model } from './Model'
+import { Process } from './Process'
 import { Graphics } from './Graphics'
 import { Visual } from './Visual'
 import { Badge } from './Badge'
@@ -20,6 +21,7 @@ export type MarkdocComponentMap = Record<string, ComponentType<any>>
 
 export const builtinComponents: MarkdocComponentMap = {
   Model,
+  Process,
   Graphics,
   Visual,
   Badge,
@@ -36,4 +38,4 @@ export const builtinComponents: MarkdocComponentMap = {
   Tabs,
 }
 
-export { Model, Graphics, Visual, Badge, Callout, Chart, CodeFence, Details, Diagram, Graph, Heading, Kbd, Math, Tab, Tabs }
+export { Model, Process, Graphics, Visual, Badge, Callout, Chart, CodeFence, Details, Diagram, Graph, Heading, Kbd, Math, Tab, Tabs }

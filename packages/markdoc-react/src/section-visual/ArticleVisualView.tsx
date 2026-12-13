@@ -23,7 +23,7 @@ function tileTone(index: number, emphasis?: boolean): (typeof TILE_TONES)[number
   return TILE_TONES[index % TILE_TONES.length]
 }
 
-const numberFormatter = new Intl.NumberFormat()
+const numberFormatter = new Intl.NumberFormat('en-US')
 
 type Item = {
   id?: string

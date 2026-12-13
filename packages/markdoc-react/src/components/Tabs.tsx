@@ -9,7 +9,13 @@ export function Tab({ children }: TabProps) {
   return <div className="markdoc-tab">{children}</div>
 }
 
-export function Tabs({ children }: { children?: ReactNode }) {
+interface TabsProps {
+  children?: ReactNode
+  activeIndex?: number
+  onActiveIndexChange?: (index: number) => void
+}
+
+export function Tabs({ children, activeIndex, onActiveIndexChange }: TabsProps) {
   const items = Children.toArray(children).filter(isValidElement) as ReactElement<TabProps>[]
   const [requested, setRequested] = useState(0)
   const baseId = useId()
@@ -17,7 +23,12 @@ export function Tabs({ children }: { children?: ReactNode }) {
 
   if (items.length === 0) return null
 
-  const active = Math.min(requested, items.length - 1)
+  const active = Math.max(0, Math.min(activeIndex ?? requested, items.length - 1))
+
+  function activate(index: number) {
+    if (activeIndex === undefined) setRequested(index)
+    onActiveIndexChange?.(index)
+  }
 
   function onKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
     const last = items.length - 1
@@ -28,7 +39,7 @@ export function Tabs({ children }: { children?: ReactNode }) {
     else if (event.key === 'End') next = last
     if (next == null) return
     event.preventDefault()
-    setRequested(next)
+    activate(next)
     tabRefs.current[next]?.focus()
   }
 
@@ -48,7 +59,7 @@ export function Tabs({ children }: { children?: ReactNode }) {
             aria-controls={`${baseId}-panel`}
             tabIndex={index === active ? 0 : -1}
             className={`markdoc-tabs__tab${index === active ? ' markdoc-tabs__tab--active' : ''}`}
-            onClick={() => setRequested(index)}
+            onClick={() => activate(index)}
             onKeyDown={(event) => onKeyDown(event, index)}
           >
             {item.props.label ?? `Tab ${index + 1}`}
