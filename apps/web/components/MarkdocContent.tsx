@@ -18,7 +18,7 @@ import { PodcastPlayer } from "./markdoc/PodcastPlayer";
 import { SectionVisualSlot } from "./SectionVisualSlot";
 import { useTheme } from "./ThemeProvider";
 
-type MarkdocComponent = ComponentType<any>;
+type MarkdocComponent = string | ComponentType<any>;
 type MarkdocComponents =
   | Record<string, MarkdocComponent>
   | ((name: string) => MarkdocComponent);
