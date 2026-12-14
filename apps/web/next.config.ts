@@ -17,7 +17,6 @@ const repoRoot = fs.existsSync(path.join(repoRootCandidate, "pnpm-workspace.yaml
   : appDir;
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@keystatic/core"],
   pageExtensions: ["js", "jsx", "ts", "tsx", "md", "mdoc"],
   // Next 16 builds with Turbopack. @markdoc/next.js 0.7 attaches loader rules
   // only when `turbopack` is already set. The Node build of D2 pulls in a wasm

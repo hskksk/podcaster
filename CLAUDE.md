@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```bash
 # Type checking (no test suite — this is the primary correctness check)
 pnpm typecheck
-pnpm typecheck:web            # Next.js / Keystatic app
+pnpm typecheck:web            # Next.js app
 pnpm web:dev                  # Next.js site at http://127.0.0.1:3000/
 pnpm capture --title ... --file ...   # POST /api/capture (Git only, no TTS)
 pnpm ingest:queued                    # ingest podcast: queued files (Phase 3)
@@ -56,7 +56,7 @@ curl -s http://localhost:54331/functions/v1/job-worker -H "Authorization: Bearer
 
 ## Architecture
 
-Git + Markdoc (`content/`) is the designed knowledge store. Wiki lives in `content/docs/**/index.mdoc`, clips in `content/web-clips/**/index.mdoc`. Keystatic edits those files. The public site is Next.js (`apps/web`): `/` is the hskksk portal, `/podcast` is the wiki and podcast, and `/juken` publishes `chugaku-juken/`.
+Git + Markdoc (`content/`) is the designed knowledge store. Wiki lives in `content/docs/**/index.mdoc`, clips in `content/web-clips/**/index.mdoc`. Those files are edited as Markdoc in Git (`hskksk/knowledges`). The public site is Next.js (`apps/web`): `/` is the hskksk portal, `/podcast` is the wiki and podcast, and `/juken` publishes `chugaku-juken/`.
 
 Production podcast pipeline (events + jobs):
 

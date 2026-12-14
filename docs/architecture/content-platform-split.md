@@ -13,7 +13,7 @@
 | リポジトリ | 可視性 | 役割 |
 |------------|--------|------|
 | **`hskksk/podcaster`** | **public** | 配信基盤（Supabase / Edge / pgflow）、公開サイト用 Next.js、MCP / ops、CLI・TUI、型・マイグレーション、**公開用の設計ドキュメント** |
-| **`hskksk/knowledges`**（移行中は **`hskksk/blog`**） | **private** | 知識の **正本**（Markdoc）、Keystatic が commit する先、ポッドキャスト `podcast: queued` の検知、`ingest:queued` の書き戻し、（将来）Zenn / note 向け export |
+| **`hskksk/knowledges`**（移行中は **`hskksk/blog`**） | **private** | 知識の **正本**（Markdoc）。Capture の commit 先、ポッドキャスト `podcast: queued` の検知、`ingest:queued` の書き戻し、（将来）Zenn / note 向け export |
 
 命名: GitHub リネームは後回し。**いまは `hskksk/blog` で `content/` + `garden/` を整備**し、完了後に `knowledges` へ改名する。
 
@@ -42,14 +42,10 @@ knowledge/                          # private
 │   │       └── section-visuals.yml # 任意
 │   ├── juken/                      # 中学受験・ふしぎ旅（旧 chugaku-juken/）
 │   │   └── sapix/grade5-japanese-history/weeks/…
-│   ├── blog/                       # 自分で書いたブログ（Zenn / note 配信メタ付き・新設）
-│   │   └── {slug}/
-│   │       ├── index.mdoc
-│   │       └── *.png
-│   └── keystatic-templates/        # Keystatic 新規エントリ用テンプレ
-│       ├── new-ai-podcast-article/
-│       ├── new-web-clip/
-│       └── new-blog/
+│   └── blog/                       # 自分で書いたブログ（Zenn / note 配信メタ付き・新設）
+│       └── {slug}/
+│           ├── index.mdoc
+│           └── *.png
 ├── garden/                         # 非公開メモ（**フラット**。サブフォルダなし）
 │   └── {slug}/
 │       ├── index.mdoc              # 既定。単体 .md も可
@@ -74,7 +70,7 @@ knowledge/                          # private
 
 既存 DB の `content_path` は移行 PR で **`content/docs/…` → `content/ai-podcast/…`**、**`content/web-clips/…` → `garden/…`** に一括リマップする（または ingest_meta で両方を OR）。新規は新パスのみ。
 
-### 2.2 Keystatic コレクション（案）
+### 2.2 コレクション（案）
 
 | コレクション | `path` | 備考 |
 |--------------|--------|------|
@@ -146,7 +142,7 @@ podcaster/                          # public（private への .gitmodules なし
 | fork / clone した第三者が private 参照にぶつかる | clone だけなら public 単体でビルド可能（中身空 or fixture） |
 | platform の PR と knowledge の SHA が連動 PR になる | 本文追従は **Deploy Hook** で再ビルド。コミット固定は `KNOWLEDGE_GIT_REF` / `KNOWLEDGE_GIT_SHA` |
 
-**Keystatic / Capture** はもともと GitHub API で private に commit するので、**読む側も「ローカル作業ツリー」or API** で足り、submodule は必須ではない。
+**Capture** は GitHub API で private に commit するので、**読む側も「ローカル作業ツリー」or API** で足り、submodule は必須ではない。
 
 ### 3.2 Knowledge checkout（ビルド時・ローカル）
 
@@ -204,7 +200,7 @@ CONTENT_ROOT=.knowledge-checkout
 3. **Submodule は無効のまま**
 4. **Hobby 上限**: 1 デプロイあたり **Serverless Functions は 12 個まで**。詳細と追加時の注意は [apps/web/README.md](../../apps/web/README.md#hobby-plan-12-serverless-functions-max)。
 
-Capture（`POST /api/capture`）の runtime commit は引き続き **private リポ**へ。公開 HTML は **そのビルドで clone したスナップショット**（SSG）。ブラウザ CMS（Keystatic）は podcaster デプロイに含めない。
+Capture（`POST /api/capture`）の runtime commit は引き続き **private リポ**へ。公開 HTML は **そのビルドで clone したスナップショット**（SSG）。知識の編集は knowledges 上の Markdoc で行う。
 
 ### 3.4 ローカル開発
 
@@ -238,7 +234,6 @@ pnpm web:dev
 |----------|--------|------|
 | `content/docs/**` | `knowledge/content/ai-podcast/**` | ポッドキャスト wiki 正本 |
 | `content/web-clips/**` | `knowledge/garden/{slug}/**` + `kind: web-clip` | **content から garden へ（フラット）** |
-| `content/keystatic-templates/**` | `knowledge/content/keystatic-templates/**` | テンプレ名を新コレクションに合わせる |
 | `chugaku-juken/**` | `knowledge/content/juken/**` | **`content/` 配下** |
 | `.github/workflows/ingest-queued.yml` | `knowledges/.github/workflows/` | ingest；`dispatch-podcaster-deploy.yml` が podcaster deploy を dispatch |
 | 執筆系 `.agents/skills/` | `knowledge/.agents/skills/` | 保存先パスを新レイアウトに更新 |
@@ -266,7 +261,6 @@ pnpm web:dev
 
 | コンポーネント | 所有リポ | 接続 |
 |----------------|----------|------|
-| Keystatic | platform UI | commit → `hskksk/knowledge`（`content/*` と `garden/`） |
 | Capture 既定 | platform | **`garden/`**（`collection: web-clips` は論理名のまま、物理パスだけ変更） |
 | `ingest:queued` CI | **private** | `content/ai-podcast/**`（+ `content/blog/**` で queued なら） |
 | 公開 SSG | platform | Build 時 `KNOWLEDGE_*` で clone した作業コピーを読む |

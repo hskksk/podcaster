@@ -1,4 +1,4 @@
-# Keystatic + Markdoc PKM 移行設計
+# Markdoc PKM 移行設計
 
 > 出典: 添付仕様書「次世代パーソナルナレッジ基盤 要件定義・設計仕様書」v1.0.0（2026-09-13）  
 > 対象リポジトリ: `hskksk/podcaster`  
@@ -19,7 +19,7 @@
 [Clipper / Raycast / iOS / エージェント / curl]
                     │  POST /api/capture
                     ▼
-        Next.js (Keystatic + Capture API)
+        Next.js (Capture API)
                     │  GitHub Direct Commit
                     ▼
      Git: content/docs + content/web-clips     ← 知識の正
@@ -60,7 +60,7 @@ Postgres の `articles.content` は **パイプライン実行時点のスナッ
 
 | ID | PDF | 本リポジトリでの実現 |
 |----|-----|----------------------|
-| FR-01 | Keystatic 構造化 Wiki | `apps/web` の Next.js App Router 上で Keystatic。`/keystatic` |
+| FR-01 | 構造化 Wiki | `hskksk/knowledges` の Markdoc（`index.mdoc`）。公開は `apps/web` の Next.js |
 | FR-02 | Web クリップ & クイックメモ | 既存の curl / スキル / TUI を Capture クライアントとして扱う。Chrome 拡張は後追い |
 | FR-03 | `POST /api/capture` | Next.js Route Handler。Octokit で `content/web-clips/{slug}/index.mdoc` を commit |
 | FR-04 | Markdoc カスタムタグ | まず `callout` / `diagram` / `math` / `podcastPlayer`。既存 `$...$` 数式は互換変換 |
@@ -73,7 +73,7 @@ Postgres の `articles.content` は **パイプライン実行時点のスナッ
 | NFR-01 ポータビリティ | 正本は Git の Markdoc。独自 DB スキーマに知識を閉じ込めない |
 | NFR-02 トークン分離 | `GITHUB_TOKEN` はサーバのみ。クライアントは `CAPTURE_API_TOKEN` |
 | NFR-03 キャプチャ速度 | Capture は Git commit まで。ポッドキャスト生成を待たない |
-| NFR-04 ネットワーク | Keystatic と Capture は Cloudflare Access + Tunnel（または同等）。`/api/capture` だけ Service Token / Bypass + Bearer |
+| NFR-04 ネットワーク | サイトを Cloudflare Access の下に置く場合、`/api/capture` だけ Service Token / Bypass + Bearer |
 
 ---
 
@@ -126,7 +126,7 @@ podcast: none          # クリップ直後は none。Wiki 昇格後に queued
 ```
 capture → content/web-clips (podcast: none)
                 │
-                │ Keystatic で整理 / タグ / callout
+                │ Git 上で整理 / タグ / callout
                 ▼
          content/docs (podcast: none | queued)
                 │
@@ -161,7 +161,7 @@ web-clips → docs の昇格は **move しない**。docs に新規エントリ�
 pnpm workspace を拡げ、Next.js を `apps/web` に置く。ルートの `web/template.html` は Pages 廃止まで残す。
 
 ```
-apps/web/                 # Next.js + Keystatic + /api/capture
+apps/web/                 # Next.js 公開サイト + /api/capture
 apps/mcp/                 # FastMCP（後続）
 content/docs/
 content/web-clips/
@@ -170,19 +170,9 @@ scripts/                  # CLI / TUI / 移行スクリプト
 packages/gemini-batch-tts/
 ```
 
-`keystatic.config.ts` は PDF の形を踏襲し、repo 名と schema だけ本リポジトリ向けにする。
+知識ファイルは `hskksk/knowledges` の Markdoc を Git で編集する。
 
-```ts
-storage: {
-  kind: process.env.NEXT_PUBLIC_KEYSTATIC_STORAGE === "github" ||
-    process.env.NEXT_PUBLIC_VERCEL_ENV
-    ? "github"
-    : "local",
-  repo: "hskksk/podcaster",
-}
-```
-
-`NODE_ENV` では切り替えない（`next build` は常に `production`）。Vercel では `NEXT_PUBLIC_VERCEL_ENV` で GitHub storage にする。ローカル `pnpm web:dev` は FS 直書き。GitHub App は `pnpm web:github`（development）で一度作り、env を Vercel にコピーする。Octokit はデプロイ時のみ。本番 Keystatic は GitHub App + ユーザー OAuth（これは `GITHUB_TOKEN` とは別シークレットで、NFR-02 の表に含める）。Capture の対象は `main` 直 commit。ブランチ保護を掛ける場合は Phase 2 で bypass 規則を決める。
+`NODE_ENV` では切り替えない（`next build` は常に `production`）。ローカル `pnpm web:dev` の Capture は FS 直書き。Vercel では `NEXT_PUBLIC_VERCEL_ENV` があるので Capture は GitHub API を使う。Octokit はデプロイ時のみ。Capture の対象は `main` 直 commit。ブランチ保護を掛ける場合は bypass 規則を決める。
 
 ### 5.1 Capture API（PDF 5.2 を拡張）
 
@@ -216,11 +206,11 @@ content/web-clips/2026-09-13-article/index.mdoc
 
 ### 5.2 公開面
 
-| フェーズ | 公開サイト | 編集 UI |
-|----------|------------|---------|
-| 1 | 既存 GitHub Pages（`articles/` のまま） | Keystatic（local + Vercel GitHub storage）。完了 |
-| 1b–3 | Pages は `content/docs` を CommonMark として読む | Keystatic は GitHub OAuth の下 |
-| 4 | Next.js が Pages を置換。音声プレイヤーは現行テンプレ相当 | `/keystatic` は非公開 |
+| フェーズ | 公開サイト | 編集 |
+|----------|------------|------|
+| 1 | 既存 GitHub Pages（`articles/` のまま） | Git 上の原稿。完了 |
+| 1b–3 | Pages は `content/docs` を CommonMark として読む | Git 上の `index.mdoc` |
+| 4 | Next.js が Pages を置換。音声プレイヤーは現行テンプレ相当 | knowledges の Markdoc |
 
 既存 URL `https://hskksk.github.io/podcaster/articles/{slug}.html` はリダイレクトで残す。slug 規則（ファイル名先頭の日付除去）は `legacyFilename` から再現する。
 
@@ -254,7 +244,7 @@ mem が必須なのは `mem_note_id` のみの経路（`ingest-mem-note.yml` と
   content_path?: string        // 例: content/docs/markdoc_features/index.mdoc
   content_sha?: string
   source_url?: string
-  ingest_route?: "keystatic" | "cli" | "inbox_ci" | "skill" | "queued_ci"
+  ingest_route?: "cli" | "inbox_ci" | "skill" | "queued_ci"
   ingest_meta?: object
   mem_note_id?: string         // レガシー任意
 }
@@ -332,11 +322,9 @@ Cloud Agent は GitHub を直接触らせず、MCP 経由にする。
 PDF 6 章をそのまま使う。
 
 - `GITHUB_TOKEN`: Contents write。ホスト env のみ。Capture のサーバ側が使う
-- `KEYSTATIC_GITHUB_CLIENT_*`: Keystatic GitHub App OAuth。`GITHUB_TOKEN` とは別
 - `GITHUB_READ_TOKEN`: MCP 読み取り専用（contents:read）。未使用なら MCP は checkout 済み専用
 - `CAPTURE_API_TOKEN`: クリップ用。漏洩しても ingest / Gemini / service_role には届かない。ただし **Git への書き込みはできる**（公開 repo のクリップ本文が載る）
-- `/keystatic`: Cloudflare Access またはホスト側の同等（Vercel 単独では Access が無いので、選んだホストで「Access 相当」を必須にする）
-- `/api/capture`: Access Bypass または Service Token + Bearer
+- `/api/capture`: サイト全体に Access を掛ける場合は Bypass または Service Token + Bearer
 - 既存 Supabase `ingest` は service_role のまま。公開しない。Capture から直接は呼ばない
 
 キャプチャとポッドキャスト投入を分離しているので、Clipper 用トークンが漏れても TTS / Gemini キーには届かない。
@@ -352,7 +340,7 @@ PDF 6 章をそのまま使う。
 ### Phase 1 — 知識層の器（ファイルは動かさない）✅
 
 - `pnpm-workspace.yaml` に `apps/*` を追加。`apps/web` は独自 `package.json`（root の Ink/React と分離）
-- Keystatic + **local** storage for `pnpm web:dev`。Vercel 公開は GitHub storage（`NEXT_PUBLIC_VERCEL_ENV`）
+- `apps/web` は公開サイトと Capture。ローカル `pnpm web:dev` は FS 直書き。Vercel は GitHub API（`NEXT_PUBLIC_VERCEL_ENV`）
 - 空の `content/docs`, `content/web-clips`
 - `articles/` `inbox/` は **このフェーズでは git mv しない**。Pages / TUI / inbox CI / スキルがこのパスに結合している
 - `supabase/functions` と DB は触らない
@@ -372,7 +360,7 @@ PDF 6 章をそのまま使う。
 - inbox CI は新パスに切り替えるか、この PR で disable するかを選ぶ（黙って死なせない）
 - スキル 3 種の保存先を更新
 
-受け入れ: 移行スクリプトの textify 結果が元 36+4 の `.md` 本文と一致。`pnpm web:build` が 36 HTML。`markdoc_features.html` / `勝海舟.html` / `multi-agent-prompt-consistency.html` が残る。数式記事に `math-inline` / `math-display` が残る。Keystatic が全件開ける。
+受け入れ: 移行スクリプトの textify 結果が元 36+4 の `.md` 本文と一致。`pnpm web:build` が 36 HTML。`markdoc_features.html` / `勝海舟.html` / `multi-agent-prompt-consistency.html` が残る。数式記事に `math-inline` / `math-display` が残る。`index.mdoc` が全件読める。
 
 公開 URL slug はディレクトリ名ではない。現行と同じ `parseSlugFromFilename(legacyFilename)`（先頭 `YYYYMMDD` と任意の `_HHMMSS_` を落とす）。日本語は `encodeURIComponent`。関数は一箇所に置く。
 
@@ -445,7 +433,7 @@ inbox/20260815_095800_reverse_tunnel.md
 - `content/` は現行と同じ公開 Git。web-clips はサイトに出さない
 - Phase 1 ではファイルを動かさない。移動は Phase 1b でコンシューマ追随と同一 PR
 - `queued` のライターは GitHub Actions。UNIQUE + 409。Capture は ingest しない
-- Capture 開発時は FS 直書き。Keystatic 切替は `NEXT_PUBLIC_KEYSTATIC_STORAGE` / Vercel では GitHub
+- Capture 開発時は FS 直書き。Vercel では GitHub API
 - clips → docs は copy + `promotedTo`
 - ingest 本文は frontmatter 除去と既知タグの textify
 - 公開 slug 関数は `parseSlugFromFilename(legacyFilename)` と同一
@@ -470,7 +458,7 @@ inbox/20260815_095800_reverse_tunnel.md
 
 | リスク | 緩和 |
 |--------|------|
-| Keystatic と Capture の同時書き込みで衝突 | パス規則を collection で分け、slug に日付を入れる。GitHub API は SHA 付き更新 |
+| Capture の同時書き込みで衝突 | パス規則を collection で分け、slug に日付を入れる。GitHub API は SHA 付き更新 |
 | Pages の slug とディレクトリ slug の不一致 | `legacyFilename` とリダイレクト表を移行スクリプトが生成 |
 | 自動 ingest がクリップのたびに TTS を撃つ | 既定 `podcast: none`。queued は Actions が `published` に書き戻す |
 | Phase 1 で `git mv` すると Pages/TUI/CI が死ぬ | 移動は Phase 1b。コンシューマ追随と同一 PR |
@@ -483,7 +471,7 @@ inbox/20260815_095800_reverse_tunnel.md
 
 | Phase | 内容 | PR |
 |-------|------|-----|
-| 1 | Next.js + Keystatic 骨格 | #79–#81 |
+| 1 | Next.js 骨格 | #79–#81 |
 | 1b | `content/docs` + `content/web-clips` へ物理移動、コンシューマ追随 | #83 |
 | 2 | `POST` / `PATCH /api/capture`、CLI `pnpm capture` | #87 |
 | 3 | `articles.content_path`、`podcast: queued` ingest | #88 |
@@ -509,7 +497,7 @@ Capture の env・ブランチ保護: [apps/web/README.md](../../apps/web/README
 - `content_path` は `articles` のみ
 - 公開 repo へのクリップ直書きを明示
 - audio map の `inbox_file` バックフィル
-- Keystatic storage を `KEYSTATIC_STORAGE` に
+- Capture の保存先を local / GitHub で切り替える
 - mdoc → 台本入力の正規化
 - 昇格は copy。エージェント経路を 2 系統に分離
 - MCP 読み取りトークン

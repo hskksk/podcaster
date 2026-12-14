@@ -159,7 +159,7 @@ function selfTest(): void {
   }
   const inlineBody = markdownToMdoc("正整数 $n$ から。\n");
   if (inlineBody.includes("{% math")) {
-    console.error("FAIL inline $ must not become {% math %} (Keystatic wrapper is block-only)");
+    console.error("FAIL inline $ must not become {% math %}");
     process.exit(1);
   }
   const bq = markdownToMdoc("> $$\n> x\n> $$\n");
