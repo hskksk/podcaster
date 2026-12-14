@@ -1,6 +1,6 @@
 # Podcaster の本文内可視化
 
-`visual`・`graphics`・`model`・`process` の選び方と書き方は [markdoc-visualization スキル](https://github.com/hskksk/agent-skills/tree/main/skills/markdoc-visualization) を参照する。入力を受理するかは [markdoc-react のパーサー](https://github.com/hskksk/markdoc-react/blob/main/docs/visualization-authoring.md) が判定する。記事の保存先と sidecar の運用は [knowledges](https://github.com/hskksk/knowledges/blob/main/KNOWLEDGE_LAYOUT.md) を参照する。
+`visual`・`graphics`・`model`・`process` の選び方と書き方は [markdoc-visualization スキル](https://github.com/hskksk/agent-skills/tree/main/skills/markdoc-visualization) を参照する。入力を受理するかは [ワークスペース版 markdoc-react の検証処理](../../packages/markdoc-react/src/visualization/validate-document.ts) が判定する。記事の保存先と sidecar の運用は [knowledges](https://github.com/hskksk/knowledges/blob/main/KNOWLEDGE_LAYOUT.md) を参照する。
 
 ## 検証
 
