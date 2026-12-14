@@ -12,4 +12,4 @@ Workspace differences that stay here:
 - The public catalog fixture used by `visualization-catalog.test.ts` lives at `packages/markdoc-react/demo/src/sample-visualizations.md`.
 - Process tests import `packages/markdoc-react/docs/design/business-process/examples/order-process.v1.json`, the same relative path as upstream.
 
-The site registers `builtinComponents` and overrides Heading, Callout, PodcastPlayer, and SectionVisualSlot. Text extraction and `markdoc:check-visuals` treat `process` the same way as `visual`, `graphics`, and `model`. The Keystatic map includes a `process` wrapper. Sidecar and treemap behavior stays. No private garden content is copied. See [integration design](markdoc-declarative-visualization.md).
+The site registers `builtinComponents` and overrides Heading, Callout, PodcastPlayer, and SectionVisualSlot. Text extraction and `markdoc:check-visuals` treat `process` the same way as `visual`, `graphics`, and `model`. Sidecar and treemap behavior stays. No private garden content is copied. See [integration design](markdoc-declarative-visualization.md).

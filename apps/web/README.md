@@ -25,7 +25,7 @@ pnpm web:dev
 
 - `app/**/route.ts` の Route Handler（例: `POST /api/capture` は 1 個）
 - リクエスト時レンダリングが必要な **動的ルート**（`[slug]` や `[set]` など。`force-static` で全パスをビルドできていれば静的になりやすいが、新しい動的セグメントを足すたびに要確認）
-- 以前は Keystatic（`/keystatic` + `/api/keystatic/*`）や draft preview（`/preview/*`）が複数枠を占めていたため、**ブラウザ CMS はデプロイから外している**
+- ブラウザ CMS 用のルートは載せない。Route Handler を増やすとこの枠を使う
 
 新機能を足す前の習慣:
 

@@ -47,7 +47,7 @@ UI の文言は iOS のバージョンで少し違います。近い名前を選
 | 4 | **Safari の Web ページの詳細を取得** | 詳細: **URL** または **ページの URL** |
 | 5 | **Web ページの記事を取得** または **Web ページの内容を取得** | 入力: **ショートカット入力** |
 
-本文が空に近いサイトでは、5 を省略し、後の辞書の `content` に **タイトル + 改行 + URL** を **テキスト** で組み立ててもよい（Keystatic で後から追記）。
+本文が空に近いサイトでは、5 を省略し、後の辞書の `content` に **タイトル + 改行 + URL** を **テキスト** で組み立ててもよい（本文はあとから Markdoc に追記する）。
 
 ### 2.3 JSON 用の辞書
 
@@ -126,4 +126,4 @@ UI の文言は iOS のバージョンで少し違います。近い名前を選
 
 ## 7. Cloudflare Access
 
-Keystatic 全体を Access で守っている場合、Capture だけ Bypass / Service Token にする（[pkm-migration.md](../../architecture/pkm-migration.md) NFR-04）。ショートカットのヘッダに Service Token 用の追加ヘッダが必要になる。
+サイト全体を Cloudflare Access で守っている場合、Capture だけ Bypass / Service Token にする（[pkm-migration.md](../../architecture/pkm-migration.md) NFR-04）。ショートカットのヘッダに Service Token 用の追加ヘッダが必要になる。

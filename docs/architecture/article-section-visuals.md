@@ -663,7 +663,7 @@ sidecarは信頼済みコードではなく、検証対象のcontent dataとし�
 - JavaScript無効時のinline図
 - heading deep linkとtreemap navigation
 - Pagefindへvisual文言が重複登録されない
-- Keystatic previewと公開ページが一致する
+- 公開ページの図が本文の visual と一致する
 
 ## 性能
 

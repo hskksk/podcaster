@@ -52,7 +52,7 @@ Supabase Storage (公開バケット `podcast`)
 ```
 podcaster/
 ├── apps/
-│   └── web/                        # Next.js + Keystatic (local admin; Vercel は GitHub storage)
+│   └── web/                        # Next.js（公開サイトと Capture API）
 ├── content/
 │   ├── docs/                       # Wiki Markdoc（公開サイト /podcast の入力）
 │   └── web-clips/                  # クリップ & メモ（/podcast/web-clips、要ログイン）

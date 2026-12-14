@@ -41,7 +41,7 @@ iOS には Mac のような `curl` が無いので、**ショートカット** �
 
 ### Cloudflare Access を使っている場合
 
-Keystatic 全体を Access で守っているなら、Capture だけ **Bypass / Service Token** にする（設計: [pkm-migration.md](../architecture/pkm-migration.md) NFR-04）。ショートカットからは Service Token ヘッダが必要になる。Access を掛けていない Vercel 直叩きなら Bearer だけでよい。
+サイト全体を Cloudflare Access で守っているなら、Capture だけ **Bypass / Service Token** にする（設計: [pkm-migration.md](../architecture/pkm-migration.md) NFR-04）。ショートカットからは Service Token ヘッダが必要になる。Access を掛けていない Vercel 直叩きなら Bearer だけでよい。
 
 ### iPhone と Web Clip（ホーム画面アイコン）
 

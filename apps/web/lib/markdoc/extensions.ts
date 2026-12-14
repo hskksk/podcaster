@@ -1,6 +1,6 @@
 import type { MarkdocExtensions } from "@hskksk/markdoc-react/server";
 
-/** App-specific Markdoc tags (Keystatic + public render). */
+/** App-specific Markdoc tags for the public site. */
 export const markdocExtensions: MarkdocExtensions = {
   tags: {
     podcastPlayer: {

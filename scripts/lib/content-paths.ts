@@ -1,6 +1,6 @@
 /**
  * Knowledge corpus paths (private `hskksk/knowledges` layout).
- * Read from CONTENT_ROOT / KEYSTATIC_LOCAL_BASE / `.knowledge-checkout` only —
+ * Read from CONTENT_ROOT / `.knowledge-checkout` only —
  * not from podcaster's in-repo `content/`.
  */
 
@@ -74,9 +74,6 @@ export function getMonorepoRoot(): string {
 export function getContentRoot(): string {
   if (process.env.CONTENT_ROOT) {
     return path.resolve(process.env.CONTENT_ROOT);
-  }
-  if (process.env.KEYSTATIC_LOCAL_BASE) {
-    return path.resolve(process.env.KEYSTATIC_LOCAL_BASE);
   }
   return path.join(getMonorepoRoot(), ".knowledge-checkout");
 }
