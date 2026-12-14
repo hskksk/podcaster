@@ -16,14 +16,21 @@ function walk(p:string):string[]{
 }
 const paths=[...new Set(roots.flatMap(walk).map(p=>path.resolve(p)))];
 if(explicit.length&&paths.length===0){console.error("markdoc:check-visuals: no input files");process.exit(2)}
-let errors=0,checked=0;
+let errors=0,warnings=0,checked=0;
 for(const p of paths){
  const original=fs.readFileSync(p,"utf8"),{body}=parseFrontmatter(original);
  if(!/\{%\s*(?:visual|graphics|model|process)\b/.test(body))continue;
  checked++;
  const issues=validateDocumentVisualizations(body);
  const offset=(original.slice(0,original.length-body.length).match(/\n/g)||[]).length;
- for(const issue of issues){errors++;if(redact)console.error("visualization validation error: document "+checked+" line "+(issue.line+offset)+" "+issue.tag+" "+issue.code);else console.error(p+":"+(issue.line+offset)+" ["+issue.tag+" v"+issue.version+"] "+issue.path+" "+issue.code+": "+issue.message)}
+ for(const issue of issues){
+  const severity=issue.severity??"error";
+  if(severity==="warning")warnings++;else errors++;
+  const report=severity==="warning"?console.warn:console.error;
+  const line=issue.line+offset;
+  if(redact)report(`visualization validation ${severity}: document ${checked} line ${line} ${issue.tag} ${issue.code}`);
+  else report(`${p}:${line} [${issue.tag} v${issue.version} ${severity}] ${issue.path} ${issue.code}: ${issue.message}`);
+ }
 }
-console.log("markdoc:check-visuals: "+checked+" documents with candidate tags, "+errors+" issues");
+console.log(`markdoc:check-visuals: ${checked} documents with candidate tags, ${errors} errors, ${warnings} warnings`);
 process.exitCode=errors?1:0;

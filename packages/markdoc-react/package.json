@@ -1,6 +1,6 @@
 {
   "name": "@hskksk/markdoc-react",
-  "version": "0.7.0",
+  "version": "0.9.0",
   "description": "Portable React renderer for Markdoc with a built-in tag set and pluggable highlighting, diagrams, and math",
   "type": "module",
   "license": "MIT",
