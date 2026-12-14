@@ -17,7 +17,7 @@ pnpm markdoc:check-visuals /path/to/knowledges/content/article/index.mdoc
 
 ## 編集・表示
 
-Keystatic にはタグごとの編集用ラッパーがある。保存後に JSON fence がそのまま保持されることを確認できるまでは、Markdoc の原文を編集する。
+図解タグは knowledges 上の Markdoc を直接編集する。保存後も JSON fence の中身を書き換えない。
 
 `chart` と `graph` は [Podcaster の制限付きプロファイル](../../apps/web/lib/markdoc/chart-profile.ts)に従う。プロファイルの検証には `pnpm --filter @podcaster/web markdoc:check-chart-profile` を使う。
 

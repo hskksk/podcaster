@@ -27,7 +27,7 @@ knowledges の Markdoc に、文章の途中で概念・因果・比較を理解
 | npm / server-safe exports、standalone demo、共通fixtures | hskksk/markdoc-react |
 | SSG、Markdocタグ登録、provider、adapter注入、サイトテーマ | podcaster |
 | sidecarの読込・SHA・見出しID・sticky rail | podcaster |
-| Keystatic編集UI、CI、プレビュー、段階的導入 | podcaster |
+| CI、プレビュー、段階的導入 | podcaster |
 | 可視化タグの選択と執筆 | hskksk/agent-skills の markdoc-visualization |
 | 記事、garden のノート、保存先・sidecar 運用 | knowledges |
 
@@ -91,9 +91,9 @@ Chart/Graphはパッケージだけで描画できるわけではない。apps/w
 
 上流のstyles.css（Article Visual CSSも含む）を一箇所で読み、サイトのテーマ変数に接続。MarkdocContentのresolved themeを渡す。本文のprose CSSによるsvg/table/formの破壊、overflow、dark mode、文字色、フォーカス、スクリーンリーダー、キーボード、reduced-motionを確認する。全図でalt、タイトル/単位/凡例（必要な場合）、データ根拠の説明を保持する。SVG marker等はインスタンス間で衝突させない。
 
-### 5.4 Keystaticと編集
+### 5.4 編集
 
-apps/web/lib/markdoc-components.tsx は現在callout/diagram/math/podcastPlayerの編集用定義がある。visual/graphics/modelのwrapper、chart/graphを追加する。engine/version/altを明示、JSONは文字列としてlosslessに編集できる形式を選ぶ。Keystaticの現行schema/editorでfence本文を保存・復元できるか最初にround-trip spikeを実施。未対応の場合は編集画面で勝手に構造を変換・削除しないようガードし、GitHubでのraw Markdoc編集を案内する。previewは原則同じ上流parserを用いる。実行コードや外部リソースを許さない。未知versionを既知versionへ書き換えない。
+本文は knowledges 上の Markdoc を直接編集する。engine / version / alt を明示し、JSON fence は文字列のまま保存する。保存後に payload を書き換えない。preview は公開ページと同じ上流 parser を使う。実行コードや外部リソースは許さない。未知 version を既知 version へ書き換えない。
 
 ## 6. 作者運用
 
@@ -114,7 +114,7 @@ apps/web/lib/markdoc-components.tsx は現在callout/diagram/math/podcastPlayer�
 | graphics | 自動配置、ID接続、合成図、矢印・文字の重なり、画面外へのはみ出し |
 | adapters | lazy load、失敗時fallback、dispose、外部URL拒否 |
 | 既存機能 | section visual v1、treemap、minimap、diagram、math、juken、podcast/検索抽出 |
-| 編集 | Keystatic保存→再parseでpayload保持、未対応時raw編集へ誘導 |
+| 編集 | 保存した Markdoc を再 parse しても payload が残る |
 | セキュリティ | 任意JS/HTML/URL、未知キー、prototype関連、巨大入力、計算予算を検証 |
 | 公開範囲 | private/public surfaceの分離、公開fixtureにprivate本文無し |
 
@@ -128,7 +128,7 @@ apps/web/lib/markdoc-components.tsx は現在callout/diagram/math/podcastPlayer�
 | 2 | semantic v2: cycle/distribution/bottleneck/layers/heatmap/decomposition | v2をinlineで検証、各型のfixture | 六種すべての表示・検証 |
 | 3 | graphics scene DSL、8基本primitiveと4自動layout | 登録・テーマ・モバイル、合成例 | 自由図とレスポンシブ表示 |
 | 4 | model DSL、数式parser、依存DAG、5出力 | SSG・操作・印刷、複数モデルの検証 | インタラクティブ数理モデルの完成 |
-| 5 | authoring contract、fixture、demo | validator、Keystatic、Agent Skill、rubric | AI生成からPR/previewまで再現可能 |
+| 5 | authoring contract、fixture、demo | validator、Agent Skill、rubric | AI生成からPR/previewまで再現可能 |
 | 6 | 不足表現の修正・互換性確認 | 既存gardenへの図解導入（別repoのPR） | 代表12ノートをレビューし、必要箇所に図を追加 |
 
 Phase 1の上流実装を最初にマージする。その後は段階ごとに上流実装→site同期→fixture/preview→content導入。未対応タグを先にknowledgesのmainへ入れない。新タグが既存サイトで解釈できない場合に備え、content PRとsite PRを分ける。rollbackはcontent導入分を戻すか、互換rendererを維持したままサイトを戻す。未知タグが旧版で安全にfallbackすることは仮定しない。
@@ -159,5 +159,5 @@ private garden の既存12ノートを、仕様の利用テストに使う（本
 - 共通仕様・renderer・parserの正本を独立ライブラリにする提案。移管監査とリリースの手順をレビューする。
 - 既存sidecar設計を変更しない。本文タグは独立した追加機能とする。
 - 公開可能な合成データとprivate文書を分離する。既存サイトのアクセス制御やVercelプロジェクトは変更しない。
-- Keystaticのround-trip、既存adapterの安全なprofile、依存の配布方法は実装時に確定する。
+- 既存 adapter の安全な profile と依存の配布方法は実装時に確定する。
 - 各Phaseの実装・CI・視覚レビューを経てから次のPhaseに進む。本PRは設計書のみで、実装・build・動作確認はまだ行っていない。

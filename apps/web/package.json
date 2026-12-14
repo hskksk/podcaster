@@ -19,7 +19,6 @@
   },
   "dependencies": {
     "@hskksk/markdoc-react": "workspace:*",
-    "@keystatic/core": "^0.6.10",
     "@markdoc/markdoc": "^0.7.0",
     "@markdoc/next.js": "^0.9.0",
     "@octokit/rest": "^22.0.1",

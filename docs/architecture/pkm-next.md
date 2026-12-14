@@ -14,8 +14,8 @@
 
 | 層 | 状態 |
 |----|------|
-| 知識の器 | `apps/web` の Next.js + Keystatic。ローカルは FS、Vercel は GitHub storage |
-| 編集 UI | `/keystatic` が Vercel 上で GitHub ログインできる |
+| 知識の器 | Next.js 公開サイト。正本は `hskksk/knowledges` の Markdoc。ローカルは FS、Vercel はビルド時 checkout |
+| 編集 | Git 上の `index.mdoc` |
 | 知識ファイル | `content/docs`（公開 wiki）と `content/web-clips`（クリップ）。正本は `index.mdoc`（36+4 本移行済み） |
 | 公開サイト | Next.js。`/` は hskksk の入口。`/podcast` と `/podcast/articles/[slug]` が wiki・podcast。`/juken` が `chugaku-juken/` の物語。GitHub Pages は旧 URL から `/podcast` へリダイレクト |
 | 投入待ち | web-clips 既定 `podcast: none`。`queued` は `pnpm ingest:queued` / Actions（Phase 3） |
@@ -55,7 +55,7 @@ Phase 6   mem / inbox CI 掃除
 
 ## 4. Phase 1b — 物理移動（完了）
 
-**目的**: Keystatic が現行ナレッジを編集でき、Pages が同じ URL で同じ本文を出し続ける。
+**目的**: 現行ナレッジを Markdoc として編集でき、Pages が同じ URL で同じ本文を出し続ける。
 
 **1 PR に全部入れる。** 分割すると Pages / TUI / inbox CI が途中で死ぬ。設計書 §10 / §13 のとおり。
 
@@ -68,7 +68,7 @@ Phase 6   mem / inbox CI 掃除
 
 - basename は拡張子なしの現行ファイル名（日付接頭辞付きを含む）
 - `legacyFilename` に現行 basename を入れる
-- **`.md` のまま残さない。** Keystatic の正本は `index.mdoc`
+- **`.md` のまま残さない。** 正本は `index.mdoc`
 - `git mv` 相当で履歴を付けたあと、frontmatter 追加と下記の機械変換を行う
 - `multi-agent-prompt-consistency.md` のように日付接頭辞が無いものは slug をそのまま使う
 - inbox 4 本は **この PR で ingest / TTS しない**（設計書: 黙って一括 TTS しない）
@@ -90,9 +90,9 @@ Phase 6   mem / inbox CI 掃除
 
 `$` の誤変換（`$HOME` 等）を避ける。フェンス外の `$...$` / `$$` だけを対象にし、変換結果は textify で元の md に戻せることをテストする。
 
-実装メモ（Keystatic `wrapper()` 制約）:
+実装メモ（インライン数式はタグ化しない）:
 
-- インライン `$...$` はタグ化しない。`{% math display=false %}` を段落内に置くと “tag has unexpected children” で編集 UI が落ちる
+- インライン `$...$` は `{% math %}` にしない
 - 引用内の `> $$` と、同じ行に後続テキストがある `$$...$$（注）` もタグ化しない（blockquote / 閉じタグが壊れる）
 - 独立した display `$$` と mermaid フェンスだけ既知タグにする。Pages は textify 後の `$`/`$$` を現行どおり KaTeX する
 
@@ -154,11 +154,10 @@ Phase 3 の `articles.content_path` UNIQUE はこの PR では必須にしない
 - 移行スクリプトの **textify（frontmatter 除去 + 既知タグ戻し）** が、元の 36+4 本の `.md` 本文と一致する
 - `pnpm web:build` が 36 HTML を出す。数式記事の HTML は現行と同等（`math-inline` / `math-display` が残る）
 - `markdoc_features.html` / `勝海舟.html` / `multi-agent-prompt-consistency.html` が残る
-- Keystatic が 36+4 を開ける（未定義タグや生の `{%` で落ちない）
+- `index.mdoc` が 36 docs + 4 web-clips ある（未定義タグや生の `{%` で公開ビルドが落ちない）
 - 公開 URL は現行どおり `https://hskksk.github.io/podcaster/articles/{slug}.html`
 - `pnpm typecheck` が通る
 - TUI mock が起動する
-- Keystatic（local）で 36 docs + 4 web-clips が見える
 - `ingest-articles.yml` が main の `content/` push で TTS を撃たない
 - RSS / 既存音声 URL が変わらない
 
@@ -211,7 +210,6 @@ mem 必須パス（`ingest-mem-note.yml`）は残してよい。本線ではな�
 - Next.js が記事一覧・詳細・プレイヤーを描画（`/podcast` と `/podcast/articles/[slug]`）。`/` は hskksk の入口。中学受験の物語は `/juken`
 - GitHub Pages ワークフローは旧 URL の meta-refresh リダイレクトだけ出す（`NEXT_PUBLIC_SITE_URL`）
 - `web/template.html` / `scripts/build-web.ts` は `archive/` へ
-- `/keystatic` は非公開のまま（GitHub OAuth。必要なら Basic Auth 追加）
 - `web-clips` は一覧に出さない
 
 ---

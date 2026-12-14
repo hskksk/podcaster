@@ -174,13 +174,11 @@ function splitSegments(src: string): Segment[] {
 /**
  * Convert fence-outside display math (`$$`) and mermaid. Leaves code untouched.
  *
- * Inline `$...$` is left as-is: Keystatic's `math` component is a block
- * `wrapper()`, so `{% math display=false %}` inside a paragraph fails
- * ("tag has unexpected children"). Pages still renders `$` via marked.
+ * Inline `$...$` is left as-is. Pages still renders `$` via marked.
  *
- * Display math is wrapped with newlines so the tag body is a block
- * (required by the same wrapper). textify strips exactly one leading and
- * trailing newline to restore the original `$$` inner bytes.
+ * Display math is wrapped with newlines so the tag body is a block.
+ * textify strips exactly one leading and trailing newline to restore the
+ * original `$$` inner bytes.
  */
 export function markdownToMdoc(md: string): string {
   return splitSegments(md)
