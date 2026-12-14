@@ -1,6 +1,6 @@
 # Markdoc本文内の宣言的可視化・数理モデルの統合設計
 
-Status: Proposed（未実装）
+初期設計。現在の実装は[ワークスペース同期の説明](markdoc-visualization-sync.md)、検証手順は[Podcaster の本文内可視化ガイド](../guides/markdoc-visualizations.md)を参照する。
 
 ## 1. 目的
 
@@ -23,12 +23,13 @@ knowledges の Markdoc に、文章の途中で概念・因果・比較を理解
 
 | 責務 | 正本 |
 | --- | --- |
-| visual / graphics / model のschema・version・parser・描画・数式評価・CSS | hskksk/markdoc-react |
+| visual / graphics / model / process の schema・version・parser・描画・数式評価・CSS | hskksk/markdoc-react |
 | npm / server-safe exports、standalone demo、共通fixtures | hskksk/markdoc-react |
 | SSG、Markdocタグ登録、provider、adapter注入、サイトテーマ | podcaster |
 | sidecarの読込・SHA・見出しID・sticky rail | podcaster |
 | Keystatic編集UI、CI、プレビュー、段階的導入 | podcaster |
-| 記事、gardenのノート、作者用Agent Skill | knowledges |
+| 可視化タグの選択と執筆 | hskksk/agent-skills の markdoc-visualization |
+| 記事、garden のノート、保存先・sidecar 運用 | knowledges |
 
 独立版を共通コードの正本にする。最初に workspace 内の section-visual/、parse-v1、flowLayers、ArticleVisualView、SectionVisual、CSS、server-safe export、テストを上流へ移管する。上流にしかないuserscript、demo、既存adapter APIを保持し、無関係な差分は別PRで扱う。
 
@@ -94,41 +95,9 @@ Chart/Graphはパッケージだけで描画できるわけではない。apps/w
 
 apps/web/lib/markdoc-components.tsx は現在callout/diagram/math/podcastPlayerの編集用定義がある。visual/graphics/modelのwrapper、chart/graphを追加する。engine/version/altを明示、JSONは文字列としてlosslessに編集できる形式を選ぶ。Keystaticの現行schema/editorでfence本文を保存・復元できるか最初にround-trip spikeを実施。未対応の場合は編集画面で勝手に構造を変換・削除しないようガードし、GitHubでのraw Markdoc編集を案内する。previewは原則同じ上流parserを用いる。実行コードや外部リソースを許さない。未知versionを既知versionへ書き換えない。
 
-## 6. コンテンツ記述例と作者運用
+## 6. 作者運用
 
-~~~mdoc
-{% visual engine="article-visual" version="1" alt="処理の流れ" %}
-```json
-{
-  "type":"sequence",
-  "title":"入力から出力までの処理",
-  "mode":"steps",
-  "items":[{"label":"入力"},{"label":"検証"},{"label":"出力"}]
-}
-```
-{% /visual %}
-~~~
-
-graphics / model の完全な記述例とschemaは上流PRの設計書を参照する。知識本文を正とし、図のためだけに根拠のない数値や因果を加えない。概念図、測定値、予測、数理モデルの仮定を区別する。数値を示す場合は単位と出典または仮定を記載する。文章を単にカードで反復する図は不要。
-
-記事作成Agent Skillは既存規約に従い knowledges に置く（本PRではknowledgesを変更しない）。提案する skill は markdoc-visualization。
-
-~~~text
-markdoc-visualization/
-  SKILL.md                       # 選択の手順・検証・禁止事項
-  references/
-    visual-selection.md          # 意味構造→図の選び方
-    visual-spec.md               # 上流仕様への参照、対応版
-    graphics-spec.md
-    model-spec.md
-    examples.md                  # 短い有効例
-    failure-cases.md             # 誤った因果、過密、偽のデータ、誤解釈
-    rubric.md                    # 図解品質の評価
-~~~
-
-仕様ファイルは上流versionに対応する機械可読schema/fixturesへのリンクと利用上の注意を中心にし、文法の二重管理をしない。既存のarticle-section-visualsスキルは見出しsidecar作成のため維持し、本文内図解のスキルへ必要に応じリンクする。podcastの音声生成パイプラインには図解のJSONをそのまま読み上げさせない。記事のtext抽出、見出し/treemap抽出、検索索引、台本生成にタグ内部JSONが混入しないことをテストし、タイトル/alt/captionの取り扱いを明示する。
-
-生成フロー: 本文確定 → 空間的表現が有用な論点を選ぶ → 既存Markdown表/chart/diagramを優先 → visual/graphics/modelから適切な型を選ぶ → payload作成 → strict validate → preview → 本文との整合性チェック → PR。LLMはbuild/runtimeでは起動しない。
+記事の執筆では上流のスキルを使用する。タグをサイトに取り込む前に [Podcaster の検証手順](../guides/markdoc-visualizations.md#検証)で確認する。検索索引や台本生成にタグ内部の JSON が混入しないことをテストする。
 
 ## 7. CIとコンテンツ検証
 
@@ -149,7 +118,7 @@ markdoc-visualization/
 | セキュリティ | 任意JS/HTML/URL、未知キー、prototype関連、巨大入力、計算予算を検証 |
 | 公開範囲 | private/public surfaceの分離、公開fixtureにprivate本文無し |
 
-予定コマンド: upstream pnpm test / typecheck / build、podcaster pnpm typecheck:web、pnpm --filter @podcaster/web markdoc:check-config、markdoc:check-juken、knowledge:checkoutを用いたSSG build。新しいvalidatorのコマンドは実装PRで定義する。ブラウザ確認は既存のknowledges PR previewの仕組み（docs/guides/knowledges-pr-preview.md）を利用し、必要なら公開可能なfixtureによる回帰用ページを用意する。Vercel serverless routeを追加しない。
+予定コマンド: upstream pnpm test / typecheck / build、podcaster pnpm typecheck:web、pnpm --filter @podcaster/web markdoc:check-config、markdoc:check-juken、knowledge:checkoutを用いたSSG build。記事の検証コマンドは[本文内可視化ガイド](../guides/markdoc-visualizations.md#検証)を参照する。ブラウザ確認は既存のknowledges PR previewの仕組み（docs/guides/knowledges-pr-preview.md）を利用し、必要なら公開可能なfixtureによる回帰用ページを用意する。Vercel serverless routeを追加しない。
 
 ## 8. 実装ロードマップ
 
