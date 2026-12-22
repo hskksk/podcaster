@@ -8,9 +8,9 @@
  *     `#### TRANSCRIPT` delimiter, and the preamble says the direction must not
  *     be spoken. Without the delimiter the model can read stage directions aloud.
  *  2. Long scripts are split into chunks (`splitTranscriptIntoChunks`), one TTS
- *     request each. 3.1 drifts within a single long generation whatever the
- *     prompt says (current wording, new structure and affirmative tones all fade
- *     6-10 dB over ~8 min). Chunking reduces it but does not remove it — see
+ *     request per speaker turn (each `Host:` / `CoHost:` utterance). 3.1 drifts
+ *     within a single long generation; short turns keep each request small.
+ *     An unusually long single turn may still be split by character limit — see
  *     DEFAULT_TTS_CHUNK_MAX_CHARS.
  *  3. Direction is phrased affirmatively. cookbook#1292 blames dampening words
  *     ("quiet", "flat", "relaxed", "no rush", …) for the fade; we could not
@@ -66,24 +66,15 @@ export function buildTtsPrompt(input: BuildTtsPromptInput): string {
 }
 
 /**
- * Gemini 3.1 Flash TTS loses ~5-6 dB within the first minute or so of a single
- * generation and keeps sliding for the rest of it (measured on a ~8 min script;
- * the same script on 2.5 Flash stays flat and ~8 dB louder). Splitting at
- * speaker-turn boundaries into short chunks resets the slide: level of the last
- * quarter of the episode -23…-26 dB vs -28…-31 dB for one request, worst 30 s
- * window -27…-29 dB vs -30…-33 dB. Each chunk still decays a few dB after its
- * loud start, so the episode is not flat (2 runs each; not tuned further).
- * ~7 chars/s of Japanese speech → 200 chars ≈ 30 s (tunable via
- * `tts.chunk_max_chars`, minimum 100).
+ * Upper bound on a single TTS request when one speaker turn is unusually long
+ * (multi-speaker TTS requires each request to start with a label). Normal turns
+ * stay one request each. Tunable via `tts.chunk_max_chars` (minimum 100).
  */
 export const DEFAULT_TTS_CHUNK_MAX_CHARS = 200;
 
 /**
- * Split a `Speaker: text` script into chunks of at most `maxChars`, breaking
- * between speaker turns and, when a single turn exceeds `maxChars`, splitting
- * its text into multiple turns that reuse the same speaker label (multi-speaker
- * TTS requires every request to start with a label). A very short trailing
- * chunk is merged back into the previous one.
+ * Split a `Speaker: text` script into one TTS chunk per speaker turn. When a
+ * single turn exceeds `maxChars`, split its text into multiple labeled pieces.
  * Lines without a known speaker label continue the previous turn.
  */
 export function splitTranscriptIntoChunks(
@@ -102,33 +93,11 @@ export function splitTranscriptIntoChunks(
     else turns[turns.length - 1] += `\n${line}`;
   }
 
-  const segments: string[] = [];
+  const chunks: string[] = [];
   for (const turn of turns) {
-    segments.push(...splitLongSpeakerTurn(turn, maxChars, speakerNames));
+    chunks.push(...splitLongSpeakerTurn(turn, maxChars, speakerNames));
   }
-
-  const chunks: string[][] = [];
-  let size = 0;
-  for (const turn of segments) {
-    const last = chunks[chunks.length - 1];
-    if (last && size + turn.length <= maxChars) {
-      last.push(turn);
-      size += turn.length;
-    } else {
-      chunks.push([turn]);
-      size = turn.length;
-    }
-  }
-
-  const lengthOf = (c: string[]) => c.reduce((n, t) => n + t.length, 0);
-  if (chunks.length >= 2) {
-    const tail = chunks[chunks.length - 1];
-    const prev = chunks[chunks.length - 2];
-    if (lengthOf(tail) < maxChars / 4 && lengthOf(prev) + lengthOf(tail) <= maxChars * 1.5) {
-      prev.push(...chunks.pop()!);
-    }
-  }
-  return chunks.map((c) => c.join("\n"));
+  return chunks;
 }
 
 /** Split one speaker turn so every piece is at most `maxChars` and starts with a label. */

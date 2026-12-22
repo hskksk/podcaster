@@ -56,20 +56,22 @@ for (const instructions of [undefined, null, "", "  \n "]) {
 const speakerNames = ["Host", "CoHost"];
 const turn = (who: string, n: number) => `${who}: ${"あ".repeat(n - who.length - 2)}`; // exactly n chars
 
-// short script stays one chunk, content unchanged
+// one chunk per turn; joined text matches the script
 {
   const script = [turn("Host", 100), turn("CoHost", 100)].join("\n");
-  assert.deepEqual(splitTranscriptIntoChunks(script, { maxChars: 800, speakerNames }), [script]);
+  const chunks = splitTranscriptIntoChunks(script, { maxChars: 800, speakerNames });
+  assert.equal(chunks.length, 2);
+  assert.equal(chunks.join("\n"), script);
 }
 
-// splits only at turn boundaries, in order, respecting maxChars, no text lost
+// one request per turn even when turns are short enough to pack by character count
 {
   const turns = Array.from({ length: 10 }, (_, i) => turn(i % 2 ? "CoHost" : "Host", 300));
   const chunks = splitTranscriptIntoChunks(turns.join("\n"), { maxChars: 800, speakerNames });
-  assert.deepEqual(chunks.map((c) => c.split("\n").length), [2, 2, 2, 2, 2]);
+  assert.equal(chunks.length, 10);
+  assert.deepEqual(chunks.map((c) => c.split("\n").length), Array(10).fill(1));
   assert.equal(chunks.join("\n"), turns.join("\n"));
   for (const c of chunks) assert.ok(c.startsWith("Host:") || c.startsWith("CoHost:"));
-  for (const c of chunks) assert.ok(c.length <= 800 + 1); // + the joining newline
 }
 
 // an over-long single turn is split; each piece keeps the speaker label
@@ -93,12 +95,11 @@ const turn = (who: string, n: number) => `${who}: ${"あ".repeat(n - who.length 
   assert.ok(chunks[1].startsWith("CoHost:"));
 }
 
-// a tiny trailing chunk is merged back when it fits
+// short trailing turn stays its own chunk (no character-based packing)
 {
   const script = [turn("Host", 700), turn("CoHost", 700), turn("Host", 40)].join("\n");
   const chunks = splitTranscriptIntoChunks(script, { maxChars: 800, speakerNames });
-  assert.equal(chunks.length, 2);
-  assert.ok(chunks[1].split("\n").length === 2);
+  assert.equal(chunks.length, 3);
 }
 
 // full-width colon labels are recognised too
