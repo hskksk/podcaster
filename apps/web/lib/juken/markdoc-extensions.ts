@@ -1,7 +1,7 @@
 import type { MarkdocExtensions } from "@hskksk/markdoc-react/server";
-import { CHARACTER_IDS } from "./characters";
+import { characterIds, getJukenCharacters } from "./characters-load";
 
-const characterPattern = new RegExp(`^(${CHARACTER_IDS.join("|")})$`);
+const characterPattern = new RegExp(`^(${characterIds(getJukenCharacters()).join("|")})$`);
 
 /** Markdoc schema for juken lesson bodies (not merged into wiki extensions). */
 export const jukenMarkdocExtensions: MarkdocExtensions = {

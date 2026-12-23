@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { JukenCharactersProvider } from "../../components/juken/JukenCharactersContext";
+import { getJukenCharacters } from "../../lib/juken/characters-load";
 import { forbidPrivateSurface } from "../../lib/site/surface";
 
 const description =
@@ -24,5 +26,6 @@ export const metadata: Metadata = {
 
 export default function JukenLayout({ children }: { children: ReactNode }) {
   forbidPrivateSurface();
-  return children;
+  const characters = getJukenCharacters();
+  return <JukenCharactersProvider characters={characters}>{children}</JukenCharactersProvider>;
 }

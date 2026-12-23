@@ -2,7 +2,7 @@
  * Validate content/juken/kokugo-choice question files (schema, 本文との照合, 形式ルール).
  * Errors fail the check; warnings are printed only.
  */
-import { CHARACTER_IDS } from "../lib/juken/characters";
+import { characterIds, getJukenCharacters } from "../lib/juken/characters-load";
 import { answerPositionCounts, loadDrillSets } from "../lib/juken/kokugo-choice/load";
 import {
   charactersBelowFairShare,
@@ -12,6 +12,7 @@ import {
 import { jukenDir } from "../../../scripts/lib/content-paths";
 
 const jukenRoot = jukenDir();
+const CHARACTER_IDS = characterIds(getJukenCharacters(jukenRoot));
 
 const { sets, problems } = loadDrillSets(jukenRoot);
 

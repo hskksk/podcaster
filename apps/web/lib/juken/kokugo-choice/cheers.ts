@@ -1,4 +1,4 @@
-import type { CharacterId } from "../characters";
+import type { CharacterId } from "../character-visuals";
 
 export type CheerOutcome = "correct" | "wrong" | "skipped";
 export type FinishTier = "perfect" | "good" | "keepGoing";

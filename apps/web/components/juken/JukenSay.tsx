@@ -1,6 +1,7 @@
 "use client";
 
-import { characterById, type CharacterId } from "../../lib/juken/characters";
+import type { CharacterId } from "../../lib/juken/character-visuals";
+import { useJukenCharacter } from "./JukenCharactersContext";
 import { useJukenCast } from "./JukenCastContext";
 
 export function JukenSay(props: {
@@ -10,7 +11,7 @@ export function JukenSay(props: {
 }) {
   const cast = useJukenCast();
   const id = props.character as CharacterId;
-  const known = characterById(id);
+  const known = useJukenCharacter(id);
   const speaker = known?.name ?? props.character;
   const tone = known?.tone ?? "neutral";
   const role = cast[id] ?? "";

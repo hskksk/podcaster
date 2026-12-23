@@ -1,6 +1,8 @@
 import yaml from "js-yaml";
-import type { CharacterId } from "./characters";
-import { CHARACTER_IDS, characterById } from "./characters";
+import type { CharacterId } from "./character-visuals";
+import { characterById, characterIds, getJukenCharacters } from "./characters-load";
+
+const CHARACTER_IDS = characterIds(getJukenCharacters());
 
 const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?/;
 

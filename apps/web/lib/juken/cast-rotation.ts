@@ -1,4 +1,4 @@
-import type { CharacterId } from "./characters";
+import type { CharacterId } from "./character-visuals";
 
 /** Monday of the 1970-01-05 week — rotation epoch (must match story-rules.md). */
 const ROTATION_EPOCH_UTC = Date.UTC(1970, 0, 5);

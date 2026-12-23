@@ -1,7 +1,7 @@
 import type { RenderableTreeNodes } from "@markdoc/markdoc";
 import fs from "node:fs";
 import path from "node:path";
-import { characterById } from "../characters";
+import { characterById } from "../characters-load";
 import { sayCharacterIdsInBody } from "../lesson-meta";
 import { transformJukenBody } from "../markdoc-transform";
 import { CHOICE_IDS, GENRES, LEVELS, lintQuestion, parseQuestion, type DrillQuestion, type Genre } from "./schema";
