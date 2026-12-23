@@ -237,8 +237,8 @@ export const PipelineView: React.FC<Props> = ({
                   </Box>
                 )}
                 {stageEpisodes.length > limit && (
-                  <Box justifyContent="center" marginTop="auto" flexShrink={0}>
-                    <Text color="gray" dimColor size="tiny">
+                  <Box justifyContent="center" marginTop={1} flexShrink={0}>
+                    <Text color="gray" dimColor>
                       --- {offset + 1}-{offset + visibleEpisodes.length} / {stageEpisodes.length} ---
                     </Text>
                   </Box>

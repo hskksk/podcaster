@@ -141,9 +141,11 @@ export const InboxView: React.FC<Props> = ({
           <Box flexDirection="column" paddingX={0} marginTop={1} flexGrow={1}>
             {filteredInbox.map((f, i) => renderFileRow(f, i, 'inbox', pane === 'inbox' && i === inboxIdx))}
             {filteredInbox.length === 0 && (
-              <Text color="gray" paddingX={1}>
-                {inbox.length === 0 ? 'No files in inbox' : 'No inbox files match filter'}
-              </Text>
+              <Box paddingX={1}>
+                <Text color="gray">
+                  {inbox.length === 0 ? 'No files in inbox' : 'No inbox files match filter'}
+                </Text>
+              </Box>
             )}
           </Box>
         </Box>
@@ -158,9 +160,11 @@ export const InboxView: React.FC<Props> = ({
           <Box flexDirection="column" paddingX={0} marginTop={1} flexGrow={1}>
             {filteredDraft.map((f, i) => renderFileRow(f, i, 'draft', pane === 'draft' && i === draftIdx))}
             {filteredDraft.length === 0 && (
-              <Text color="gray" paddingX={1}>
-                {draft.length === 0 ? 'No files in draft' : 'No draft files match filter'}
-              </Text>
+              <Box paddingX={1}>
+                <Text color="gray">
+                  {draft.length === 0 ? 'No files in draft' : 'No draft files match filter'}
+                </Text>
+              </Box>
             )}
           </Box>
         </Box>

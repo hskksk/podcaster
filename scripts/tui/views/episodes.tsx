@@ -327,7 +327,8 @@ export const EpisodesView: React.FC<Props> = ({
                 onSelect={(item) => onSelectId(item.value)}
                 initialIndex={Math.max(0, filteredEpisodes.findIndex(e => e.id === selectedId))}
                 indicatorComponent={() => null} // Hide default indicator
-                itemComponent={({ label, isSelected }) => renderItem({ label }, isSelected)}
+                itemComponent={({ label, isSelected }) =>
+                  renderItem({ label }, isSelected ?? false)}
               />
             ) : (
               <Text color="gray">No episodes match filter</Text>

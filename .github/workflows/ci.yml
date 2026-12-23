@@ -1,0 +1,27 @@
+# PR verification: typecheck (including TUI) and unit tests.
+name: ci
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: hskksk/gh-actions/actions/setup-mise@v1
+
+      - run: pnpm install
+
+      - name: Verify (typecheck + tests)
+        run: pnpm ci:verify
