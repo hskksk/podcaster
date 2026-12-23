@@ -373,8 +373,11 @@ describe('adapters', () => {
       expect(bullet).not.toBeNull()
       expect(numbered).not.toBeNull()
 
-      expect(getComputedStyle(bullet!).paddingLeft).toBe('2em')
-      expect(getComputedStyle(numbered!).paddingLeft).toBe('2em')
+      // jsdom resolves em to px (2em → 32px at the default 16px font size).
+      for (const list of [bullet!, numbered!]) {
+        const paddingLeft = getComputedStyle(list).paddingLeft
+        expect(paddingLeft === '2em' || paddingLeft === '32px').toBe(true)
+      }
       expect(getComputedStyle(paragraph!).paddingLeft).not.toBe('2em')
     } finally {
       reset.remove()

@@ -121,7 +121,8 @@ export const ArticlesView: React.FC<Props> = ({
                   setScrollOffset(0);
                 }}
                 indicatorComponent={() => null}
-                itemComponent={({ label, isSelected }) => renderItem({ label }, isSelected)}
+                itemComponent={({ label, isSelected }) =>
+                  renderItem({ label }, isSelected ?? false)}
               />
             ) : (
               <Text color="gray">No articles match filter</Text>

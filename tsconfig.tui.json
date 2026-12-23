@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ES2022"],
+    "noEmit": true,
+    "paths": {
+      "*": ["./*"],
+      "unitex-kokic": ["./scripts/tui/types/unitex-kokic-shim.ts"]
+    }
+  },
+  "include": [
+    "scripts/tui/**/*.ts",
+    "scripts/tui/**/*.tsx",
+    "scripts/tui/**/*.d.ts"
+  ],
+  "exclude": ["scripts/tui/dev/**"]
+}

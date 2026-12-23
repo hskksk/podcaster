@@ -17,5 +17,10 @@
     "supabase/functions/_adapters/**/*.ts",
     "supabase/functions/_jobs/**/*.ts"
   ],
-  "exclude": ["supabase/functions", "node_modules", "dist"]
+  "exclude": [
+    "supabase/functions",
+    "node_modules",
+    "dist",
+    "**/*.test.ts"
+  ]
 }
