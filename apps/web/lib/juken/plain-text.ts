@@ -1,6 +1,6 @@
 import type { RenderableTreeNodes } from "@markdoc/markdoc";
 import Markdoc from "@markdoc/markdoc";
-import { characterById } from "./characters";
+import { characterById } from "./characters-load";
 
 const { Tag } = Markdoc;
 

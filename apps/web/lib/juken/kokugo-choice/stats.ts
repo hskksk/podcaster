@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
-import { CHARACTER_IDS, type CharacterId } from "../characters";
+import type { CharacterId } from "../character-visuals";
+import { characterIds, getJukenCharacters } from "../characters-load";
 import { sayCharacterIdsInBody } from "../lesson-meta";
 import { DRILL_DIR_NAME, type DrillSet } from "./load";
 import {
@@ -11,6 +12,8 @@ import {
   QUESTION_TYPES,
   type DrillQuestion,
 } from "./schema";
+
+const JUKEN_CHARACTER_IDS = characterIds(getJukenCharacters());
 
 export type CountMap<K extends string | number> = Record<K, number>;
 
@@ -41,7 +44,7 @@ export function tallyQuestions(questions: readonly DrillQuestion[]) {
 
 /** ひとやすみの `{% say %}` ごとにキャラクターを数える */
 export function tallyInterludeCharacters(jukenRoot: string, setIds: readonly string[]): CountMap<CharacterId> {
-  const counts = zero(CHARACTER_IDS);
+  const counts = zero(JUKEN_CHARACTER_IDS);
   const setsPath = path.join(jukenRoot, DRILL_DIR_NAME, "sets");
   for (const setId of setIds) {
     const dir = path.join(setsPath, setId);
@@ -84,10 +87,10 @@ export function tagsBelowFairShare<K extends string | number>(
 
 /** 発言数が期待より少ないキャラクター */
 export function charactersBelowFairShare(counts: CountMap<CharacterId>): CharacterId[] {
-  const total = CHARACTER_IDS.reduce((sum, id) => sum + counts[id], 0);
-  const zeros = CHARACTER_IDS.filter((id) => counts[id] === 0);
-  if (total < CHARACTER_IDS.length * 2) return zeros;
-  return tagsBelowFairShare(counts, CHARACTER_IDS, total);
+  const total = JUKEN_CHARACTER_IDS.reduce((sum, id) => sum + counts[id], 0);
+  const zeros = JUKEN_CHARACTER_IDS.filter((id) => counts[id] === 0);
+  if (total < JUKEN_CHARACTER_IDS.length * 2) return zeros;
+  return tagsBelowFairShare(counts, JUKEN_CHARACTER_IDS, total);
 }
 
 function bar(count: number, max: number): string {
@@ -128,7 +131,8 @@ export function formatDrillStatsReport(jukenRoot: string, sets: readonly DrillSe
   const typeLabels = Object.fromEntries(QUESTION_TYPES.map((t) => [t, t]));
   const modeLabels = MODE_LABELS;
   const answerLabels = Object.fromEntries(CHOICE_IDS.map((c) => [c, `正解${c}`]));
-  const charLabels = Object.fromEntries(CHARACTER_IDS.map((id) => [id, id]));
+  const characterCatalog = getJukenCharacters();
+  const charLabels = Object.fromEntries(characterCatalog.map((c) => [c.id, c.name]));
 
   const lowGenre = tagsBelowFairShare(tallies.genre, GENRES, questions.length);
   const lowLevel = tagsBelowFairShare(tallies.level, LEVELS, questions.length);
@@ -151,7 +155,7 @@ export function formatDrillStatsReport(jukenRoot: string, sets: readonly DrillSe
     "",
     printCountBlock("正解位置", answerLabels, tallies.answer, CHOICE_IDS),
     "",
-    printCountBlock("ぬいぐるみ（ひとやすみ発言）", charLabels, characters, CHARACTER_IDS),
+    printCountBlock("ぬいぐるみ（ひとやすみ発言）", charLabels, characters, JUKEN_CHARACTER_IDS),
     "",
     "題材 (theme) — 新セットでは使い回さない:",
     ...themes.map((entry) => `  · ${entry.value} 〔${entry.ref}〕`),
