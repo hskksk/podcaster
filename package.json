@@ -28,6 +28,7 @@
         "markdoc:build": "pnpm --filter @hskksk/markdoc-react build",
         "typecheck": "pnpm markdoc:build && tsc --noEmit && pnpm typecheck:tui && pnpm typecheck:web && pnpm typecheck:mcp && pnpm typecheck:ops && pnpm markdoc:check-config && pnpm markdoc:check-chart-profile && pnpm markdoc:check-juken && pnpm juken:check-drills && pnpm juken:check-history-map && pnpm section-visuals:check && pnpm markdoc:check-visuals",
         "typecheck:tui": "tsc --noEmit -p tsconfig.tui.json",
+        "ci:verify": "pnpm markdoc:build && tsc --noEmit && pnpm typecheck:tui && pnpm typecheck:web && pnpm typecheck:mcp && pnpm typecheck:ops && pnpm test",
         "test": "pnpm --filter @hskksk/markdoc-react test && pnpm test:scripts",
         "typecheck:web": "pnpm --filter @podcaster/web typecheck",
         "typecheck:mcp": "pnpm --filter @podcaster/mcp typecheck",

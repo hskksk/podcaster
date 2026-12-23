@@ -23,13 +23,5 @@ jobs:
 
       - run: pnpm install
 
-      - name: Checkout knowledge corpus
-        env:
-          KNOWLEDGE_GITHUB_TOKEN: ${{ secrets.KNOWLEDGE_GITHUB_TOKEN }}
-        run: pnpm knowledge:checkout
-
-      - name: Typecheck
-        run: pnpm typecheck
-
-      - name: Unit tests
-        run: pnpm test
+      - name: Verify (typecheck + tests)
+        run: pnpm ci:verify
