@@ -1,3 +1,4 @@
+import { requireServiceRole } from "../_shared/auth.ts";
 import { createSupabaseClient } from "../_shared/db.ts";
 import { getPostgresSql } from "../_shared/postgres.ts";
 import { publishEpisodeRevision } from "../_services/publish-episode.ts";
@@ -5,6 +6,9 @@ import { processSubscriptionBatch } from "../_adapters/eventstore/subscription.t
 import { handleProductionPolicyEvent } from "../_services/production-policy-handler.ts";
 
 Deno.serve(async (req) => {
+  const denied = await requireServiceRole(req);
+  if (denied) return denied;
+
   if (req.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
   }

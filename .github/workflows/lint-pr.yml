@@ -10,4 +10,4 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-    uses: hskksk/gh-actions/.github/workflows/lint-pr.yml@v1
+    uses: hskksk/gh-actions/.github/workflows/lint-pr.yml@1144a4562f4bdaa44d05325b57d011f7353b269a # v1

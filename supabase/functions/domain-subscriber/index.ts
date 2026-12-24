@@ -1,9 +1,13 @@
+import { requireServiceRole } from "../_shared/auth.ts";
 import { createSupabaseClient } from "../_shared/db.ts";
 import { getPostgresSql } from "../_shared/postgres.ts";
 import { processSubscriptionBatch } from "../_adapters/eventstore/subscription.ts";
 import { handleProductionPolicyEvent } from "../_services/production-policy-handler.ts";
 
 Deno.serve(async (req) => {
+  const denied = await requireServiceRole(req);
+  if (denied) return denied;
+
   if (req.method === "GET") {
     return Response.json({ ok: true, worker: "domain-subscriber" });
   }

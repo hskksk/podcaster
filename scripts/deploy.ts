@@ -56,11 +56,9 @@ $$;
   const projectRef = detectProjectRef();
   const serviceKey = detectServiceKey(projectRef);
 
-  // 1. Link project (idempotent)
-  const passwordFlag = process.env.SUPABASE_DB_PASSWORD
-    ? ` --password ${process.env.SUPABASE_DB_PASSWORD}`
-    : "";
-  run(`supabase link --project-ref ${projectRef}${passwordFlag}`);
+  // 1. Link project (idempotent). The CLI reads SUPABASE_DB_PASSWORD from env,
+  // so the password is never placed in argv or printed in logs.
+  run(`supabase link --project-ref ${projectRef}`);
 
   // Edge Function secrets (GEMINI_API_KEY, GCP_*, etc.): set in Supabase Dashboard.
   // pgflow cron auth uses Vault pgflow_auth_secret below (not Edge env).
@@ -111,10 +109,8 @@ $$;
 
   const functionsBase = `https://${projectRef}.supabase.co/functions/v1`;
 
-  // Deploy Edge Functions
-  run(
-    "supabase functions deploy ingest job-worker external-operation-poller domain-subscriber publish pgflow --no-verify-jwt",
-  );
+  // Deploy Edge Functions (JWT verification enabled; handlers also check service_role)
+  run("supabase functions deploy ingest job-worker external-operation-poller domain-subscriber publish pgflow");
 
   // Register worker function for pgflow worker management
   runSql(

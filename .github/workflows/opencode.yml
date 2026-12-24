@@ -36,7 +36,7 @@ jobs:
     permissions:
       id-token: write
       contents: read
-    uses: hskksk/gh-actions/.github/workflows/opencode.yml@v1
+    uses: hskksk/gh-actions/.github/workflows/opencode.yml@1144a4562f4bdaa44d05325b57d011f7353b269a # v1
     secrets: inherit
     with:
       toolchain: pnpm

@@ -396,8 +396,11 @@ Apple Podcasts / Overcast / Pocket Casts 等にこの URL を登録して購読�
 ```bash
 curl -X POST https://<ref>.supabase.co/functions/v1/ingest \
   -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <SERVICE_ROLE_KEY>" \
   -d '{"title": "タイトル", "content": "本文"}'
 ```
+
+Edge Functions は JWT 検証に加えて service_role トークンを要求します（`service_role` はサーバー/CLI のみで使用し、公開クライアントに埋め込まないでください）。
 
 本番では `pgflow_ensure_workers` が worker を自動起動します。
 
