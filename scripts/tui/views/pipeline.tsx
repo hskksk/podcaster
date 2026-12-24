@@ -69,8 +69,10 @@ export const PipelineView: React.FC<Props> = ({
   const { stdout } = useStdout();
   const [offsets, setOffsets] = useState<number[]>(() => PIPELINE_STAGES.map(() => 0));
   const [selectedIndices, setSelectedIndices] = useState<number[]>(() => PIPELINE_STAGES.map(() => -1));
+  const stdoutRows =
+    'rows' in stdout && typeof stdout.rows === 'number' ? stdout.rows : 24;
   /** One line per episode, so the lane can show every row the terminal height allows. */
-  const limit = Math.max(5, (stdout?.rows ?? 24) - 8);
+  const limit = Math.max(5, stdoutRows - 8);
 
   const filteredEpisodes = useMemo(() => {
     return episodes.filter(e =>

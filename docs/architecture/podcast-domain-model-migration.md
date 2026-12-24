@@ -239,7 +239,7 @@ Phase 1 と Phase 2 は互いに依存しないので、並行して進めてよ
 | CLI `list` / `status` / `logs` | `podcast.*` の射影と `jobs.*` を結合したビュー（`podcast.episode_overview`、`jobs.attempt_log`） |
 | CLI `requeue` / `regenerate-*` | `ProductionRequested`（`scope` 付き）の追記。`requeue rss` は `publish` の再実行 |
 | TUI `DataClient` | 上と同じビュー。再ingest の 409 前提の分岐を消す |
-| `apps/web` の `audio.ts`・`episode-images.ts` | 公開中の版の音声・画像パスと `content_path` を返すビュー（`podcast.published_episode_assets`）。REST で公開するため、`anon` に `select` だけを許すビューにする |
+| `apps/web` の `audio.ts`・`episode-images.ts` | 公開中の版の音声・画像パスと `content_path` を返すビュー（`podcast.published_episode_assets`）。`service_role` で読み、`security_invoker` で基盤表の RLS を尊重する |
 | `processing_logs` | `jobs.attempt_log` を同じ列名で返す互換ビューに置き換える |
 
 受け入れ条件は、旧表（`public.episodes`・`scripts`・`audio_files`・`articles`・`processing_logs`）を `select` する箇所が、リポジトリ内で互換射影だけになることである。
