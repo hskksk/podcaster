@@ -24,6 +24,10 @@ function escapeXml(str: string): string {
     .replace(/"/g, "&quot;");
 }
 
+function escapeCdata(str: string): string {
+  return str.replace(/]]>/g, "]]]]><![CDATA[>");
+}
+
 function toRfc2822(iso: string): string {
   return new Date(iso).toUTCString();
 }
@@ -56,7 +60,7 @@ export function buildRssFeedXml(
       <pubDate>${toRfc2822(ep.pubDateIso)}</pubDate>
       <enclosure url="${escapeXml(audioUrl)}" length="${ep.audioByteSize}" type="${ep.audioMimeType}" />${itunesImageLine}
       <guid isPermaLink="false">${escapeXml(ep.guid)}</guid>
-      <podcaster:articleTitle><![CDATA[${ep.articleTitle}]]></podcaster:articleTitle>
+      <podcaster:articleTitle><![CDATA[${escapeCdata(ep.articleTitle)}]]></podcaster:articleTitle>
     </item>`;
     })
     .join("\n");

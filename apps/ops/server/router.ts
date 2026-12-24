@@ -26,12 +26,14 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse): Prom
       return;
     }
     if (req.method === "POST" && url.pathname === "/api/productions") {
+      requireLocalJsonRequest(req);
       const body = await readJson(req);
       const episodeId = stringField(body, "episodeId");
       const scope = parseScope(isRecord(body) ? body.scope : undefined);
       return sendJson(res, 200, await requeueEpisode(episodeId, scope));
     }
     if (req.method === "POST" && url.pathname === "/api/publications") {
+      requireLocalJsonRequest(req);
       const body = await readJson(req);
       return sendJson(res, 200, await publishEpisode(stringField(body, "episodeId")));
     }
@@ -41,6 +43,20 @@ export async function handleApi(req: IncomingMessage, res: ServerResponse): Prom
     const message = error instanceof Error ? error.message : "Request failed.";
     if (!(error instanceof HttpError)) console.error(error);
     sendJson(res, status, { error: message });
+  }
+}
+
+function requireLocalJsonRequest(req: IncomingMessage): void {
+  if (req.headers["x-ops-request"] !== "1") {
+    throw new HttpError(403, "Missing X-Ops-Request header.");
+  }
+  const contentType = String(req.headers["content-type"] ?? "").toLowerCase();
+  if (!contentType.startsWith("application/json")) {
+    throw new HttpError(415, "Content-Type must be application/json.");
+  }
+  const origin = req.headers.origin;
+  if (origin && origin !== `http://${req.headers.host}`) {
+    throw new HttpError(403, "Cross-origin request is not allowed.");
   }
 }
 

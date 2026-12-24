@@ -1,7 +1,11 @@
+import { requireServiceRole } from "../_shared/auth.ts";
 import { createSupabaseClient } from "../_shared/db.ts";
 import { ingestViaEvents } from "../_services/ingest-events.ts";
 
 Deno.serve(async (req) => {
+  const denied = await requireServiceRole(req);
+  if (denied) return denied;
+
   if (req.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
   }

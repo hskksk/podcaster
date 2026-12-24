@@ -46,12 +46,28 @@ function runGit(cwd: string, args: string[]): string {
   return execFileSync("git", args, { cwd, encoding: "utf8", env: process.env });
 }
 
-function runGitInherit(cwd: string, args: string[]): void {
-  execFileSync("git", args, { cwd, stdio: "inherit", env: process.env });
+function runGitInherit(cwd: string, args: string[], env: NodeJS.ProcessEnv = process.env): void {
+  execFileSync("git", args, { cwd, stdio: "inherit", env });
 }
 
-function authUrl(owner: string, repo: string, token: string): string {
-  return `https://x-access-token:${encodeURIComponent(token)}@github.com/${owner}/${repo}.git`;
+/** Pass the token through a per-invocation git config env var, not the remote URL. */
+function gitAuthEnv(token: string): NodeJS.ProcessEnv {
+  const count = Number(process.env.GIT_CONFIG_COUNT ?? "0");
+  const basic = Buffer.from(`x-access-token:${token}`, "utf8").toString("base64");
+  return {
+    ...process.env,
+    GIT_CONFIG_COUNT: String(count + 1),
+    [`GIT_CONFIG_KEY_${count}`]: "http.https://github.com/.extraheader",
+    [`GIT_CONFIG_VALUE_${count}`]: `AUTHORIZATION: basic ${basic}`,
+  };
+}
+
+function remoteUrl(owner: string, repo: string): string {
+  return `https://github.com/${owner}/${repo}.git`;
+}
+
+function curlConfigQuote(value: string): string {
+  return value.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/[\r\n]/g, " ");
 }
 
 function isSha(ref: string): boolean {
@@ -71,21 +87,22 @@ function checkoutSparseShallow(opts: {
   if (existsSync(dest)) rmSync(dest, { recursive: true, force: true });
   mkdirSync(path.dirname(dest), { recursive: true });
 
-  const remote = authUrl(owner, repo, token);
+  const remote = remoteUrl(owner, repo);
+  const authEnv = gitAuthEnv(token);
   const cloneArgs = ["clone", "--depth", String(depth), "--sparse", "--no-checkout"];
   if (filterBlobs) cloneArgs.push("--filter=blob:none");
   cloneArgs.push(remote, dest);
 
-  runGitInherit(repoRoot, cloneArgs);
+  runGitInherit(repoRoot, cloneArgs, authEnv);
 
-  runGitInherit(dest, ["sparse-checkout", "set", ...sparsePaths()]);
+  runGitInherit(dest, ["sparse-checkout", "set", ...sparsePaths()], authEnv);
 
   if (isSha(ref)) {
-    runGitInherit(dest, ["fetch", "--depth", String(depth), "origin", ref]);
-    runGitInherit(dest, ["checkout", "FETCH_HEAD"]);
+    runGitInherit(dest, ["fetch", "--depth", String(depth), "origin", ref], authEnv);
+    runGitInherit(dest, ["checkout", "FETCH_HEAD"], authEnv);
   } else {
-    runGitInherit(dest, ["fetch", "--depth", String(depth), "origin", ref]);
-    runGitInherit(dest, ["checkout", "FETCH_HEAD"]);
+    runGitInherit(dest, ["fetch", "--depth", String(depth), "origin", ref], authEnv);
+    runGitInherit(dest, ["checkout", "FETCH_HEAD"], authEnv);
   }
 }
 
@@ -102,19 +119,13 @@ function checkoutArchive(opts: {
 
   const url = `https://api.github.com/repos/${owner}/${repo}/tarball/${encodeURIComponent(ref)}`;
   const tarball = path.join(repoRoot, `.knowledge-tarball-${process.pid}.tar.gz`);
+  const curlConfig =
+    `header = "Authorization: Bearer ${curlConfigQuote(token)}"\n` +
+    `header = "Accept: application/vnd.github+json"\n`;
   execFileSync(
     "curl",
-    [
-      "-fsSL",
-      "-H",
-      `Authorization: Bearer ${token}`,
-      "-H",
-      "Accept: application/vnd.github+json",
-      "-o",
-      tarball,
-      url,
-    ],
-    { stdio: "inherit" },
+    ["-fsSL", "-K", "-", "-o", tarball, url],
+    { input: curlConfig, stdio: ["pipe", "inherit", "inherit"] },
   );
   execFileSync("tar", ["-xzf", tarball, "-C", dest, "--strip-components=1"], { stdio: "inherit" });
   rmSync(tarball, { force: true });

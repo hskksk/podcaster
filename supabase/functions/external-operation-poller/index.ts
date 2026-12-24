@@ -1,3 +1,4 @@
+import { requireServiceRole } from "../_shared/auth.ts";
 import { createSupabaseClient } from "../_shared/db.ts";
 import { startRunJobFlow } from "../_adapters/pgflow.ts";
 import { resolveGeminiApiRoot } from "../_adapters/gemini/endpoint.ts";
@@ -41,6 +42,9 @@ async function resumeJobAfterExternalSuccess(
 }
 
 Deno.serve(async (req) => {
+  const denied = await requireServiceRole(req);
+  if (denied) return denied;
+
   if (req.method === "GET") {
     return Response.json({ ok: true, service: "external-operation-poller" });
   }

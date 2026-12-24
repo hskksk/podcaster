@@ -385,20 +385,30 @@ s3_secret_key = "env(S3_SECRET_KEY)"
 
 [functions.ingest]
 enabled = true
-verify_jwt = false
+verify_jwt = true
 entrypoint = "./functions/ingest/index.ts"
 
 [functions.pgflow]
 enabled = true
-verify_jwt = false
+verify_jwt = true
 entrypoint = "./functions/pgflow/index.ts"
 
 [functions.job-worker]
 enabled = true
-verify_jwt = false
+verify_jwt = true
 entrypoint = "./functions/job-worker/index.ts"
 
 [functions.external-operation-poller]
 enabled = true
-verify_jwt = false
+verify_jwt = true
 entrypoint = "./functions/external-operation-poller/index.ts"
+
+[functions.domain-subscriber]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/domain-subscriber/index.ts"
+
+[functions.publish]
+enabled = true
+verify_jwt = true
+entrypoint = "./functions/publish/index.ts"

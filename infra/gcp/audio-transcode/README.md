@@ -223,7 +223,7 @@ transcode コードは **`job-worker`** と **`external-operation-poller`**。
 ```bash
 pnpm deploy
 # または:
-supabase functions deploy job-worker external-operation-poller --no-verify-jwt
+supabase functions deploy job-worker external-operation-poller
 ```
 
 main マージ後の CI deploy でもよい（当該 functions が含まれること）。
