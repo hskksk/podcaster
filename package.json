@@ -86,7 +86,7 @@
     },
     "dependencies": {
         "@google/genai": "^2.31.0",
-        "@supabase/supabase-js": "^2.120.1",
+        "@supabase/supabase-js": "^2.121.0",
         "dotenv": "^16.4.0",
         "ink": "^8.0.0",
         "ink-select-input": "^6.2.0",
