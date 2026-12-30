@@ -1,26 +1,31 @@
 # audio-transcode Terraform — Terraform Cloud
 
-**tfstate** と **Terraform 入力変数（`project_id` など）** の正本は Terraform Cloud workspace **`podcaster-audio-transcode`**。Git に `terraform.tfvars` は置かない。
+**tfstate** と **Terraform 入力変数（`project_id` など）** の正本は Terraform Cloud workspace **`podcaster-audio-transcode`**。Git に `terraform.tfvars` は置かない。日常の plan / apply は Terraform Cloud の **VCS-driven workflow**（PR で speculative plan、`main` マージで run）を使う。`versions.tf` の `cloud` ブロックは `cloud {}` だけにし、CLI から接続するときの接続先は環境変数（`TF_CLOUD_ORGANIZATION` / `TF_CLOUD_PROJECT` / `TF_WORKSPACE`）で渡す。
 
 関連: [README.md](./README.md) デプロイ手順、[audio-transcode-cloud-run.md](../../../docs/architecture/audio-transcode-cloud-run.md)。
 
 ## 役割分担
 
 ```text
-Git (podcaster repo)
-  infra/gcp/audio-transcode/*.tf     ← リソース定義・variables.tf の default のみ
+GitHub (hskksk/podcaster)
+  PR / main commits                 ← VCS-driven run の入力
+  infra/gcp/audio-transcode/*.tf    ← リソース定義・variables.tf の default・cloud {} のみ
 
 Terraform Cloud (app.terraform.io)
   workspace: podcaster-audio-transcode
+    ├── VCS: GitHub hskksk/podcaster（working dir infra/gcp/audio-transcode, branch main）
+    ├── Automatic speculative plans = ON
     ├── Execution mode = Remote
     ├── Terraform version = 1.17.1
+    ├── Apply Method = Manual apply / Auto-apply（workspace 規約）
     ├── state + run 履歴
     └── Variable set `podcaster-audio-transcode`（org-owned）
           ├── project_id          Terraform
           ├── GOOGLE_CREDENTIALS  Environment / Sensitive
           └── region / job_name   Terraform（任意）
 
-ルート .env（gitignore）
+ルート .env（gitignore; CLI 接続時のみ）
+  TF_CLOUD_ORGANIZATION / TF_CLOUD_PROJECT / TF_WORKSPACE  … Terraform CLI の接続先
   GCP_*  … Cloud Build / gcloud / Supabase Edge（TFC の project_id と同値に揃える）
 
 Supabase Edge Secrets
@@ -34,15 +39,16 @@ GCS バックエンド用バケットの bootstrap が不要で、ロックと r
 
 ## Workspace の作り方
 
-1. [app.terraform.io](https://app.terraform.io) で Organization を用意（名称が `hskksk` でない場合は [`versions.tf`](./versions.tf) の `organization` を合わせる）。
-2. **New workspace** → **CLI-driven workflow**。
-3. Name: **`podcaster-audio-transcode`**（`versions.tf` の `workspaces.name` と一致）。
+1. [app.terraform.io](https://app.terraform.io) で Organization を用意（`hskksk`）。
+2. **New workspace** → **Version control workflow**（GitHub の `hskksk/podcaster` を接続）。
+3. Working directory: **`infra/gcp/audio-transcode`**、tracked branch: **`main`**。Automatic speculative plans を有効にする。Name は **`podcaster-audio-transcode`**（`.env` の `TF_WORKSPACE` と一致）。
 4. **Execution mode = Remote**
    - plan / apply は HCP Terraform のランナー上で実行される。手元の GCP ADC は使わない。
    - **`Local` にすると HCP Terraform は workspace 変数も variable set も評価しない。** その状態で `terraform plan` すると `project_id` の入力を対話で求められる。
 5. **Terraform version = `1.17.1`**
    - [`versions.tf`](./versions.tf) の `required_version = "~> 1.17.1"` と CI ([workflow](../../../.github/workflows/terraform-audio-transcode.yml)) に揃える。
 6. **Variable set** を作成し、Terraform 用 SA の JSON と `project_id` を入れる（次節）。
+7. **Apply Method** を workspace 規約に合わせる（Manual apply または Auto-apply）。Auto-apply でも PR の speculative plan を人が確認してからマージし、destroy / replace を含む plan は自動適用しない。run が一度も無い workspace は VCS webhook を受け付けないため、接続確認の run を 1 回だけ UI または CLI から起動してよい。
 
 SA に必要なロール（[`main.tf`](./main.tf) のリソースに対応）。一括付与: [`grant-terraform-sa-roles.sh`](./grant-terraform-sa-roles.sh)（より狭いカスタムロール一覧は [`terraform-sa-custom-role.permissions`](./terraform-sa-custom-role.permissions)）。
 
@@ -59,6 +65,28 @@ SA に必要なロール（[`main.tf`](./main.tf) のリソースに対応）。
 **不要（現行 `main.tf`）:** Project IAM Admin — invoker へのカスタムロールは **Job リソース IAM**（`google_cloud_run_v2_job_iam_member`）のみ。プロジェクト IAM binding は作らない。
 
 Execution mode の変更だけでは backend 設定は変わらないため、`terraform init` の再実行は不要。
+
+## CLI 接続の環境変数
+
+`versions.tf` の `cloud` ブロックは `cloud {}` だけにし、CLI から接続するときの organization / project / workspace は環境変数で渡す。`terraform` / `cloud` ブロックは変数（`var.*`）や `local.*` を参照できないため、コードに直書きしない。`TF_CLOUD_*` は TFC の variable set（実行時の Terraform 入力変数）とは別物として扱う。
+
+| 変数 | 必須 | 値 |
+|------|------|-----|
+| `TF_CLOUD_ORGANIZATION` | 必須 | `hskksk` |
+| `TF_CLOUD_PROJECT` | 任意 | workspace が属する TFC project 名（project を使う場合） |
+| `TF_WORKSPACE` | 必須 | `podcaster-audio-transcode`（既存 workspace を指定する。自動作成はされない） |
+
+- **CLI で TFC に接続するとき**（初回確認、import、Local 実行の例外）: ルート `.env` に上記を書く（`.env.example` 参照。`.env` は gitignore）。Terraform は `.env` を自動で読まないので、Terraform を実行するシェルで export する。`TF_WORKSPACE` をグローバルに export せず、このスタックのシェルだけで読み込む。
+
+  ```bash
+  set -a
+  source .env
+  set +a
+  ```
+
+- **VCS-driven の日常 run**: workspace の VCS 設定が正本であり、GitHub Actions や手元の `TF_CLOUD_*` では plan / apply を起動しない。
+- **GitHub Actions**: TFC に接続しない（`terraform init -backend=false` と `validate` だけ）。`TF_CLOUD_*` や `TF_API_TOKEN` を job に渡さない。
+- `versions.tf` の `cloud {}` を変更した後は CLI で接続するときに `terraform init` を再実行して接続設定を反映する。
 
 ## Variable set（必須セットアップ）
 
@@ -79,24 +107,28 @@ Variable set の scope で **`podcaster-audio-transcode` を明示的に適用**
 
 初回 apply 前に、同じ `project_id` をルート **`.env`** の `GCP_PROJECT_ID` にも書く（Cloud Build・Edge 用。[`scripts/gcp-env.sh`](../../../scripts/gcp-env.sh) が読む）。
 
-### CLI ログイン
+### CLI で TFC に接続するとき（初回確認・import）
+
+日常の plan / apply は VCS-driven run で行う。初回確認や import で CLI を使う場合だけ `.env` を読み込んで接続する。
 
 ```bash
 terraform login
 cd infra/gcp/audio-transcode
+set -a
+source ../../../.env
+set +a
 terraform init
-terraform plan    # "Running plan in HCP Terraform..." が出れば Remote 実行
 ```
 
-## Remote run の挙動
+## VCS-driven と CLI Remote の挙動
 
 | 項目 | 挙動 |
 |------|------|
-| Ctrl-C | ログ表示が切れるだけ。run は TFC 上で継続し、state ロックも保持される |
-| アップロード | 作業ディレクトリ全体が毎回送られる。`.gitignore` は無効で [`.terraformignore`](./.terraformignore) だけが効く |
+| PR / `main` | PR を開く・更新すると speculative plan が走り、結果へのリンクが PR に付く（speculative plan は apply できない）。`main` へマージするとそのコミットで run が始まる |
+| Apply Method | Manual apply ならマージ後の plan を人が確認してから apply する。Auto-apply なら規約どおり適用する。destroy / replace を含む plan は自動適用しない |
+| CLI から Remote 実行 | 初回確認・import で使う。作業ディレクトリ全体がアップロードされ、`.gitignore` は無効で [`.terraformignore`](./.terraformignore) だけが効く。未コミット変更も plan に反映される。Ctrl-C で止まるのはログ表示だけで、run と state ロックは TFC 上で継続する |
 | `terraform console` | ローカル評価なので TFC の変数は入らない。値の確認は `terraform output` か run のログ |
 | lock ファイル | ランナーは Linux。`terraform providers lock -platform=linux_amd64 -platform=darwin_arm64` で両方のハッシュを記録しておく |
-| 未コミット変更 | CLI-driven run ではそのままアップロードされ plan に反映される |
 
 ## GCP 認証（3 種類）
 
@@ -110,20 +142,23 @@ terraform plan    # "Running plan in HCP Terraform..." が出れば Remote 実�
 
 [`.github/workflows/terraform-audio-transcode.yml`](../../../.github/workflows/terraform-audio-transcode.yml):
 
-- `infra/gcp/audio-transcode/**` 変更時に `fmt` / `init` / `validate`
-- Repository secret **`TF_API_TOKEN`** がある場合のみ実行（TFC へ init するため）
+- `infra/gcp/audio-transcode/**` 変更時に `terraform fmt -check -recursive`、`terraform init -backend=false`、`terraform validate` を実行
+- CI は TFC へ接続しないため、`TF_API_TOKEN` や repository variables は不要
+- PR の plan と `main` マージ後の apply は Terraform Cloud の VCS-driven run が行う。GitHub Actions では `plan` / `apply` を行わない
 
-`plan` / `apply` は PR CI では行わない。`terraform validate` は変数値を要求しないため、`project_id` が無くても通る。将来 CI で `plan` する場合も **`project_id` は TFC の variable set** から取る（GitHub に duplicate しない）。
+`terraform validate` は変数値を要求しないため、`project_id` が無くても通る。入力値は TFC の variable set から取り、GitHub の secrets / variables へ同じ値を複製しない。
 
 ## 決定
 
 | 項目 | 方針 |
 |------|------|
+| **実行方式** | VCS-driven（GitHub `hskksk/podcaster`、working dir `infra/gcp/audio-transcode`、branch `main`） |
+| **Apply Method** | workspace 規約（Manual apply / Auto-apply）。PR の speculative plan を人が確認してからマージし、destroy / replace は自動適用しない |
 | **Execution mode** | Remote（plan / apply は TFC 上） |
 | **Terraform version** | `1.17.1`（code / TFC / CI で一致） |
 | **Terraform 変数** | TFC の variable set `podcaster-audio-transcode`（`project_id` / `GOOGLE_CREDENTIALS`） |
 | **tfstate** | 同上 |
 | **Git `*.tfvars`** | 使わない（`.gitignore`） |
-| Organization | 既定 `hskksk`（`versions.tf`） |
+| **CLI 接続先** | `versions.tf` は `cloud {}`。`.env` の `TF_CLOUD_ORGANIZATION` / `TF_WORKSPACE`（`TF_CLOUD_PROJECT` 任意） |
 | ローカル `terraform.tfstate` | 使わない |
 | Edge / gcloud | ルート **`.env`** の `GCP_*`（TFC と同値） |
