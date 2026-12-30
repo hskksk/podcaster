@@ -4,8 +4,10 @@ Terraform で Artifact Registry・Cloud Run Job・Supabase 用 invoker SA を定
 
 | 正本 | 置き場 |
 |------|--------|
+| **Terraform の実行** | Terraform Cloud の VCS-driven workflow（PR で speculative plan、`main` マージで run） |
 | **Terraform 変数** | [Terraform Cloud](./TFC.md) の variable set `podcaster-audio-transcode` |
-| **state（tfstate）** | 同上（ローカルに state を置かない） |
+| **CLI 接続先** | ルート **`.env`** の `TF_CLOUD_*`（初回確認・import 時。日常 run は VCS 設定。[TFC.md](./TFC.md#cli-接続の環境変数)） |
+| **state（tfstate）** | Terraform Cloud（ローカルに state を置かない） |
 | **Edge / Cloud Build** | ルート **`.env`** の `GCP_*`（TFC の `project_id` と同値） |
 
 設計: [audio-transcode-cloud-run.md](../../../docs/architecture/audio-transcode-cloud-run.md)
@@ -13,8 +15,8 @@ Terraform で Artifact Registry・Cloud Run Job・Supabase 用 invoker SA を定
 ## 前提
 
 - リポジトリルートで `mise install`（`terraform` / `gcloud` — [`.mise.toml`](../../../.mise.toml)）
-- Terraform Cloud: CLI-driven workspace **`podcaster-audio-transcode`**（手順 [TFC.md](./TFC.md)）。Organization 既定 `hskksk`（違えば `versions.tf` を変更）
-- `terraform login`
+- Terraform Cloud: VCS-driven workspace **`podcaster-audio-transcode`**（GitHub `hskksk/podcaster` 接続、手順 [TFC.md](./TFC.md)）。Organization 既定 `hskksk`（CLI 接続時は `.env` の `TF_CLOUD_ORGANIZATION`）
+- CLI から TFC に接続するときだけ `terraform login`
 - **Execution mode = Remote**（state も plan/apply も TFC。手元の GCP ADC は不要）
 - GCP プロジェクトで Billing 有効
 
@@ -22,14 +24,18 @@ Terraform で Artifact Registry・Cloud Run Job・Supabase 用 invoker SA を定
 
 ### 1.1 Terraform Cloud
 
-[TFC.md § Workspace](./TFC.md#workspace-の作り方) どおり workspace を 1 つ作成し、**[Variable set](./TFC.md#variable-set必須セットアップ)** に `project_id` と SA JSON を登録する。
+[TFC.md § Workspace](./TFC.md#workspace-の作り方) どおり GitHub 接続の workspace を 1 つ作成し、**[Variable set](./TFC.md#variable-set必須セットアップ)** に `project_id` と SA JSON を登録する。PR の speculative plan と `main` マージ後の run は Terraform Cloud の VCS-driven が行う（GitHub Actions は TFC に接続しない）。
 
-### 1.2 ルート `.env`（Edge + gcloud）
+### 1.2 ルート `.env`（CLI 接続先 + Edge + gcloud）
 
-TFC の `project_id` / `region` / `job_name` と **同じ値**を [`.env.example`](../../../.env.example) 参照してルート `.env` に書く（Git にコミットしない）。
+TFC の `project_id` / `region` / `job_name` と **同じ値**を [`.env.example`](../../../.env.example) 参照してルート `.env` に書く（Git にコミットしない）。CLI から TFC に接続するときの接続先も同じ `.env` に置く。
 
 ```bash
 # 例（値は各自）
+TF_CLOUD_ORGANIZATION=hskksk
+# TF_CLOUD_PROJECT=podcaster
+TF_WORKSPACE=podcaster-audio-transcode
+
 GCP_PROJECT_ID=...
 GCP_REGION=asia-northeast1
 GCP_RUN_JOB_NAME=audio-transcode
@@ -39,20 +45,27 @@ GCP_RUN_JOB_NAME=audio-transcode
 Cloud Build や IAM 用シェルでは:
 
 ```bash
-source scripts/gcp-env.sh   # GCP_PROJECT_ID / GCP_REGION を export
+source scripts/gcp-env.sh   # GCP_PROJECT_ID / GCP_REGION などを export
 ```
 
-`terraform plan` / `apply` は TFC 上の Remote run なので **TFC の variable set** を読む（`.env` は Terraform には渡さない）。
+Terraform は `.env` を自動で読まない。CLI で TFC に接続するとき（初回確認・import）だけ、Terraform を実行するシェルで `set -a; source .env; set +a` などで export する（スタックのディレクトリからは `source ../../../.env`）。日常の VCS-driven run は workspace の VCS 設定を使い、`.env` を読まない。入力変数（`project_id` など）は **TFC の variable set** を読む。
 
-### 1.3 Terraform 初期化
+### 1.3 Terraform 初期化（CLI 接続時）
+
+初回確認・import で CLI を使うときだけ。日常の plan / apply は TFC の VCS-driven run で行う。
 
 ```bash
 cd infra/gcp/audio-transcode
+set -a
+source ../../../.env
+set +a
 terraform login
 terraform init
 ```
 
 ## 2. GCP インフラ（2 段階 apply）
+
+初回ブートストラップで `terraform` / `gcloud` を CLI 実行するときは、先に root `.env` を読み込んでおく（§1.3、または `source scripts/gcp-env.sh`）。
 
 ### 2.1 Artifact Registry と SA のみ（Job はまだ）
 
@@ -120,16 +133,13 @@ gcloud builds submit \
   .
 ```
 
-§2.3 の `terraform apply` 前に TFC `project_id` が実値であること（`image` 行は不要。URI は `project_id` から組み立てる）。
+§2.3 のフル apply 前に TFC `project_id` が実値であること（`image` 行は不要。URI は `project_id` から組み立てる）。
 
 ### 2.3 Cloud Run Job 込みのフル apply
 
-Cloud Build 済みなら apply する（TFC の `project_id` がプレースホルダのままだと Artifact Registry 403 になる）。
+Cloud Build 済みなら、Job を含む変更を `main` にマージして Terraform Cloud の VCS-driven run でフル apply する（Manual apply の workspace では run の plan を確認してから apply）。TFC の `project_id` がプレースホルダのままだと Artifact Registry 403 になる。
 
-```bash
-cd ../../infra/gcp/audio-transcode
-terraform apply
-```
+run が一度も無い workspace では、接続確認として CLI から `terraform apply` を 1 回だけ実行してもよい（`cd ../../infra/gcp/audio-transcode` して `.env` を読み込んだシェル）。日常の変更は VCS-driven run を使う。
 
 state は Terraform Cloud に記録される。ローカルに `terraform.tfstate` はできない（`.gitignore`）。
 
@@ -139,8 +149,13 @@ Terraform は **GCP リソース**だけ作る。Edge が Cloud Run を呼ぶ設
 
 ### 3.0 Terraform output を控える
 
+CLI で TFC に接続する（`.env` を読み込んでおく）。
+
 ```bash
 cd infra/gcp/audio-transcode
+set -a
+source ../../../.env
+set +a
 terraform output
 terraform output -raw invoker_service_account_email
 terraform output -json gcp_edge_env
@@ -257,12 +272,14 @@ TARGET=remote pnpm pipeline:status
 
 ## 5. 変更の流れ（日常）
 
-1. `.tf` を PR で変更（変数は TFC UI / 必要なら `.env` の `GCP_*` も同期）
-2. `terraform plan`（TFC 上の Remote run。state ロックも TFC）
-3. `main` merge 後 `terraform apply`、または apply 担当が PR 確認後に実行
-4. TFC 変数や output が変わったら `.env` / Supabase Edge Secrets（§3.1）を更新
+1. `.tf` を PR で変更（変数は TFC variable set / 必要なら `.env` の `GCP_*` も同期）
+2. PR で CI の `fmt` / `init -backend=false` / `validate` と、Terraform Cloud の speculative plan を確認する（destroy / replace がないこと、意図した差分だけであること）
+3. `main` にマージする。Terraform Cloud の VCS-driven run が走る。Manual apply の workspace では plan を確認してから apply する。Auto-apply の workspace では規約どおり適用する（destroy / replace は自動適用しない）
+4. TFC 変数や output が変わったら `.env` / Supabase Edge Secrets（§3.1）を更新する
+
+GitHub Actions や手元の CLI から日常の plan / apply は行わない。
 
 ## 参考
 
-- [TFC.md](./TFC.md) — state・variable set・認証・Remote run の挙動
-- GitHub secret **`TF_API_TOKEN`** — PR 上の `terraform validate`（任意）
+- [TFC.md](./TFC.md) — state・variable set・CLI 接続環境変数・VCS-driven run・認証の挙動
+- Terraform Cloud workspace の VCS 設定 — GitHub `hskksk/podcaster`、working directory `infra/gcp/audio-transcode`、tracked branch `main`
