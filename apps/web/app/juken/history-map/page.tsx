@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { HistoryMapApp } from "../../../components/juken/history-map/HistoryMapApp";
 import { JukenCrumbs, JukenShell } from "../../../components/juken/JukenShell";
 import { loadHistoryMapBundle } from "../../../lib/juken/history-map/load";
@@ -31,7 +32,9 @@ export default function JukenHistoryMapPage() {
   return (
     <JukenShell variant="map" width="wide" immersive>
       <JukenCrumbs items={[{ href: "/juken", label: "ふしぎ旅" }, { label: bundle.meta.title }]} />
-      <HistoryMapApp bundle={bundle} />
+      <Suspense fallback={<p className="hm-mut">マップを読み込み中…</p>}>
+        <HistoryMapApp bundle={bundle} />
+      </Suspense>
     </JukenShell>
   );
 }

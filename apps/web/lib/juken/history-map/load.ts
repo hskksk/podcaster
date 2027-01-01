@@ -7,6 +7,7 @@ import { historyMapGeoPath, historyMapRenderPath, historyMapTopologyPath, jukenD
 import { boundariesFromRender } from "./boundaries";
 import { parseConfusions } from "./confusions";
 import { parseNotation } from "./notation";
+import { buildEventById, parseThemeTrails } from "./theme-trails";
 import { buildYearStops, snapYearToStop } from "./yearStops";
 import type {
   HistoryEvent,
@@ -68,5 +69,12 @@ export function loadHistoryMapBundle(): HistoryMapBundle | null {
   const notation = fs.existsSync(notationPath) ? parseNotation(readJson<unknown>(notationPath)).notes : [];
   const confusionsPath = path.join(root, "confusions.json");
   const confusions = fs.existsSync(confusionsPath) ? parseConfusions(readJson<unknown>(confusionsPath)).pairs : [];
-  return { meta, events, wars, taxonomy, geo, render, topology, boundaries, figures, notation, confusions };
+  const eventById = buildEventById(events);
+  const themeTrailsPath = path.join(root, "theme-trails.json");
+  let themeTrails = null;
+  if (fs.existsSync(themeTrailsPath)) {
+    const { doc } = parseThemeTrails(readJson<unknown>(themeTrailsPath), eventById);
+    themeTrails = doc;
+  }
+  return { meta, events, wars, taxonomy, geo, render, topology, boundaries, figures, notation, confusions, themeTrails };
 }

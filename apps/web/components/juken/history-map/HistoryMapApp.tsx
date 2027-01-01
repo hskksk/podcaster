@@ -1,6 +1,13 @@
 "use client";
 
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import {
+  type ExamTierFilter,
+  historyMapExamTierAvailable,
+  passesExamTierFilter,
+} from "../../../lib/juken/history-map/exam-tier";
+import { mergeHistoryMapUrl, parseHistoryMapSearch } from "../../../lib/juken/history-map/history-map-url";
 import { buildFigureIndex } from "../../../lib/juken/history-map/figures";
 import { landPolygons, project } from "../../../lib/juken/history-map/geo";
 import { buildConfusionIndex } from "../../../lib/juken/history-map/confusions";
@@ -8,11 +15,27 @@ import { buildNotationIndex } from "../../../lib/juken/history-map/notation";
 import { maskText, shuffleQuizFields, type QuizField } from "../../../lib/juken/history-map/quiz";
 import { formatYear } from "../../../lib/juken/history-map/formatYear";
 import { currentEvent, eraLabel, laneName, visibleEvents } from "../../../lib/juken/history-map/selectors";
+import {
+  buildEventById,
+  historyMapThemesAvailable,
+  resolveThemeSteps,
+  type ResolvedThemeStep,
+} from "../../../lib/juken/history-map/theme-trails";
+import { snapYearToStop } from "../../../lib/juken/history-map/yearStops";
 import type { FigureIndex } from "../../../lib/juken/history-map/figures";
 import type { HistoryAxis, HistoryEvent, HistoryMapBundle } from "../../../lib/juken/history-map/types";
 import { EventDetailCard } from "./EventDetailCard";
+import { ExamTierMark } from "./ExamTierMark";
+import { ThemeTrailPanel } from "./ThemeTrailPanel";
 import { FigureRichText } from "./FigureRichText";
-import { axesForView, HistoryMapFilters, RegionLegend, type AxisView } from "./HistoryMapFilters";
+import {
+  axesForView,
+  HistoryMapFilters,
+  HistoryMapViewToggle,
+  RegionLegend,
+  type AxisView,
+  type MapViewMode,
+} from "./HistoryMapFilters";
 import { ConfusionMark } from "./ConfusionNotes";
 import { NotationMark } from "./NotationNotes";
 import { QuizFieldValue } from "./QuizFieldValue";
@@ -65,16 +88,27 @@ function placePoint(
 type Props = { bundle: HistoryMapBundle };
 
 export function HistoryMapApp({ bundle }: Props) {
-  const { meta, events, wars, taxonomy, geo, boundaries, figures, notation, confusions } = bundle;
+  const { meta, events, wars, taxonomy, geo, boundaries, figures, notation, confusions, themeTrails } = bundle;
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const landRings = useMemo(() => landPolygons(geo.land), [geo.land]);
   const figureIndex = useMemo(() => buildFigureIndex(figures), [figures]);
   const notationIndex = useMemo(() => buildNotationIndex(notation), [notation]);
   const confusionIndex = useMemo(() => buildConfusionIndex(confusions), [confusions]);
   const eventByTitle = useMemo(() => new Map(events.map((e) => [e.title, e])), [events]);
+  const eventById = useMemo(() => buildEventById(events), [events]);
+  const themesAvailable = historyMapThemesAvailable(themeTrails);
+  const examTierAvailable = historyMapExamTierAvailable(events);
+  const defaultThemeId = themeTrails?.themes[0]?.id ?? "";
 
   const yearStops = meta.yearStops ?? [];
   const [year, setYear] = useState(meta.defaultYear);
   const [level, setLevel] = useState(2);
+  const [examTierFilter, setExamTierFilter] = useState<ExamTierFilter>("all");
+  const [mapViewMode, setMapViewMode] = useState<MapViewMode>("chronology");
+  const [themeId, setThemeId] = useState(defaultThemeId);
+  const [themeStepIndex, setThemeStepIndex] = useState(0);
   const [axisView, setAxisView] = useState<AxisView>("a");
   const [selected, setSelected] = useState<HistoryEvent | null>(null);
   const [hiddenBubble, setHiddenBubble] = useState(false);
@@ -102,19 +136,59 @@ export function HistoryMapApp({ bundle }: Props) {
   const gesturingRef = useRef(false);
 
   const axesOn = useMemo(() => axesForView(axisView), [axisView]);
-  const visible = useMemo(() => visibleEvents(events, level, axesOn), [events, level, axesOn]);
+  const visible = useMemo(
+    () => visibleEvents(events, level, axesOn, examTierFilter),
+    [events, level, axesOn, examTierFilter],
+  );
   const current = useMemo(() => currentEvent(visible, year, selected), [visible, year, selected]);
   const scale = viewBox[2] / 390;
 
+  const eventPassesUiFilters = useCallback(
+    (e: HistoryEvent) => e.level <= level && axesOn.has(e.axis) && passesExamTierFilter(e, examTierFilter),
+    [axesOn, examTierFilter, level],
+  );
+
+  const activeTheme = useMemo(
+    () => themeTrails?.themes.find((t) => t.id === themeId) ?? themeTrails?.themes[0],
+    [themeId, themeTrails],
+  );
+
+  const themeSteps = useMemo((): ResolvedThemeStep[] => {
+    if (!activeTheme) return [];
+    return resolveThemeSteps(activeTheme, eventById).filter((s) => eventPassesUiFilters(s.event));
+  }, [activeTheme, eventById, eventPassesUiFilters]);
+
+  const themeTrailEvents = useMemo(() => new Set(themeSteps.map((s) => s.event)), [themeSteps]);
+
+  const replaceUrl = useCallback(
+    (patch: Parameters<typeof mergeHistoryMapUrl>[1]) => {
+      const qs = mergeHistoryMapUrl(searchParams, patch);
+      router.replace(`${pathname}${qs}`, { scroll: false });
+    },
+    [pathname, router, searchParams],
+  );
+
   const axisColor = useCallback((ax: HistoryAxis) => taxonomy.axes[ax][1], [taxonomy.axes]);
 
-  const pick = useCallback((event: HistoryEvent) => {
-    setSelected(event);
-    setYear(event.year);
-    setHiddenBubble(false);
-    setManualMap(false);
-    setMobileTab("map");
-  }, []);
+  const pick = useCallback(
+    (event: HistoryEvent, options?: { skipUrl?: boolean }) => {
+      setSelected(event);
+      setYear(event.year);
+      setHiddenBubble(false);
+      setManualMap(false);
+      setMobileTab("map");
+      if (mapViewMode === "theme" && themeSteps.length) {
+        const idx = themeSteps.findIndex((s) => s.event === event);
+        if (idx >= 0) setThemeStepIndex(idx);
+      }
+      if (!options?.skipUrl && event.id) {
+        replaceUrl({ eventId: event.id, year: event.year, themeId: mapViewMode === "theme" ? themeId : undefined });
+      } else if (!options?.skipUrl) {
+        replaceUrl({ clearEvent: true, year: event.year });
+      }
+    },
+    [mapViewMode, replaceUrl, themeId, themeSteps],
+  );
 
   const jumpToEventTitle = useCallback(
     (title: string) => {
@@ -122,6 +196,85 @@ export function HistoryMapApp({ bundle }: Props) {
       if (target) pick(target);
     },
     [eventByTitle, pick],
+  );
+
+  const urlBootRef = useRef(false);
+  useEffect(() => {
+    if (urlBootRef.current) return;
+    urlBootRef.current = true;
+    const parsed = parseHistoryMapSearch(searchParams);
+    if (parsed.year != null && yearStops.length) {
+      setYear(snapYearToStop(parsed.year, yearStops));
+    } else if (parsed.year != null) {
+      setYear(parsed.year);
+    }
+    if (parsed.themeId && themesAvailable && themeTrails?.themes.some((t) => t.id === parsed.themeId)) {
+      setMapViewMode("theme");
+      setThemeId(parsed.themeId);
+    }
+    if (parsed.eventId) {
+      const target = eventById.get(parsed.eventId);
+      if (target) pick(target, { skipUrl: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot URL bootstrap
+  }, []);
+
+  useEffect(() => {
+    if (themeStepIndex >= themeSteps.length) {
+      setThemeStepIndex(Math.max(0, themeSteps.length - 1));
+    }
+  }, [themeStepIndex, themeSteps.length]);
+
+  const selectMapViewMode = useCallback(
+    (mode: MapViewMode) => {
+      setMapViewMode(mode);
+      if (mode === "chronology") {
+        replaceUrl({ clearTheme: true, themeId: undefined });
+        return;
+      }
+      const tid = themeId || defaultThemeId;
+      if (!tid) return;
+      setThemeId(tid);
+      const theme = themeTrails?.themes.find((t) => t.id === tid);
+      const steps = theme ? resolveThemeSteps(theme, eventById).filter((s) => eventPassesUiFilters(s.event)) : [];
+      setThemeStepIndex(0);
+      replaceUrl({ themeId: tid, clearEvent: true });
+      if (steps[0]) pick(steps[0].event, { skipUrl: true });
+    },
+    [defaultThemeId, eventById, eventPassesUiFilters, pick, replaceUrl, themeId, themeTrails?.themes],
+  );
+
+  const selectThemeId = useCallback(
+    (id: string) => {
+      setThemeId(id);
+      setThemeStepIndex(0);
+      replaceUrl({ themeId: id, clearEvent: true });
+      const theme = themeTrails?.themes.find((t) => t.id === id);
+      if (!theme) return;
+      const steps = resolveThemeSteps(theme, eventById).filter((s) => eventPassesUiFilters(s.event));
+      if (steps[0]) pick(steps[0].event, { skipUrl: true });
+    },
+    [eventById, eventPassesUiFilters, pick, replaceUrl, themeTrails?.themes],
+  );
+
+  const themeUrlBootRef = useRef(false);
+  useEffect(() => {
+    if (!urlBootRef.current || themeUrlBootRef.current) return;
+    if (mapViewMode !== "theme" || !themeSteps.length) return;
+    const parsed = parseHistoryMapSearch(searchParams);
+    if (parsed.eventId) {
+      themeUrlBootRef.current = true;
+      return;
+    }
+    themeUrlBootRef.current = true;
+    pick(themeSteps[0]!.event, { skipUrl: true });
+  }, [mapViewMode, pick, searchParams, themeSteps]);
+
+  const pickThemeStep = useCallback(
+    (step: ResolvedThemeStep) => {
+      pick(step.event);
+    },
+    [pick],
   );
 
   const selectMobileTab = useCallback((next: MobileTab) => {
@@ -282,17 +435,31 @@ export function HistoryMapApp({ bundle }: Props) {
       }
     }
 
-    const dot = (e: HistoryEvent, big: boolean, idx: number) => {
+    const dot = (e: HistoryEvent, big: boolean, idx: number, trail: boolean) => {
       const [x, y] = project(e.lng, e.lat);
       const col = axisColor(e.axis);
-      return `<circle data-idx="${idx}" cx="${x}" cy="${y}" r="${(big ? 9 : 6) * scale}" vector-effect="non-scaling-stroke" fill="${col}" opacity="${big ? 1 : 0.5}" stroke="${big ? "var(--hm-fg)" : "none"}" stroke-width="2"/>`;
+      const r = (big ? 9 : trail ? 7 : 6) * scale;
+      const opacity = big ? 1 : trail ? 0.85 : 0.5;
+      const stroke = big || trail ? "var(--hm-fg)" : "none";
+      const sw = trail && !big ? 1.5 : 2;
+      return `<circle data-idx="${idx}" cx="${x}" cy="${y}" r="${r}" vector-effect="non-scaling-stroke" fill="${col}" opacity="${opacity}" stroke="${stroke}" stroke-width="${sw}"${trail && !big ? ' stroke-dasharray="3 2"' : ""}/>`;
     };
+
+    const inThemeTrail = (e: HistoryEvent) => mapViewMode === "theme" && themeTrailEvents.has(e);
 
     visible
       .filter((e) => e.year <= year && e !== current)
       .forEach((e) => {
-        s += dot(e, false, eventIndex(e));
+        s += dot(e, false, eventIndex(e), inThemeTrail(e));
       });
+
+    if (mapViewMode === "theme") {
+      visible
+        .filter((e) => inThemeTrail(e) && e.year > year && e !== current)
+        .forEach((e) => {
+          s += dot(e, false, eventIndex(e), true);
+        });
+    }
 
     if (current) {
       const war = current.axis === "w" ? wars[current.title] : undefined;
@@ -304,12 +471,12 @@ export function HistoryMapApp({ bundle }: Props) {
           s += `<text x="${px + p[4] * 10 * scale}" y="${py + (p[4] ? 4 : -12) * scale}" style="font-size:${11 * scale}px;stroke-width:${3 * scale}px;text-anchor:${["end", "middle", "start"][p[4] + 1]}">${qText(current, p[0])}</text>`;
         });
       }
-      s += dot(current, true, eventIndex(current));
+      s += dot(current, true, eventIndex(current), inThemeTrail(current));
       const [x, y] = project(current.lng, current.lat);
       s += `<text x="${Math.min(Math.max(x, viewBox[0] + 50 * scale), viewBox[0] + viewBox[2] - 50 * scale)}" y="${y + (war ? 20 : -14) * scale}" style="font-size:${11 * scale}px;stroke-width:${3 * scale}px">${qText(current, current.place)}</text>`;
     }
     return s;
-  }, [axisColor, boundaries, current, eventIndex, landRings, qText, scale, viewBox, visible, wars, year]);
+  }, [axisColor, boundaries, current, eventIndex, landRings, mapViewMode, qText, scale, themeTrailEvents, viewBox, visible, wars, year]);
 
   useEffect(() => {
     const svg = mapRef.current;
@@ -643,6 +810,7 @@ export function HistoryMapApp({ bundle }: Props) {
   const onYearChange = (next: number) => {
     setYear(next);
     setSelected(null);
+    replaceUrl({ clearEvent: true, year: next });
   };
 
   const onLevel = (next: number) => {
@@ -770,6 +938,7 @@ export function HistoryMapApp({ bundle }: Props) {
               onStep={stepYear}
               onChange={onYearChange}
             />
+            <HistoryMapViewToggle mode={mapViewMode} onMode={selectMapViewMode} themesAvailable={themesAvailable} />
             <HistoryMapFilters
               level={level}
               levelLabels={taxonomy.levelLabels}
@@ -777,6 +946,9 @@ export function HistoryMapApp({ bundle }: Props) {
               axisButtons={axisButtons}
               axisView={axisView}
               onAxis={onAxis}
+              examTierFilter={examTierFilter}
+              onExamTierFilter={setExamTierFilter}
+              showExamTierFilter={examTierAvailable}
             />
             <RegionLegend items={regionLegend} />
             <EventDetailCard {...detailProps} />
@@ -796,6 +968,7 @@ export function HistoryMapApp({ bundle }: Props) {
             <HistoryMapCredits figureCount={Object.keys(figures).length} />
           </MobileSheet>
           <MobileFilterPanel>
+            <HistoryMapViewToggle mode={mapViewMode} onMode={selectMapViewMode} themesAvailable={themesAvailable} />
             <HistoryMapFilters
               level={level}
               levelLabels={taxonomy.levelLabels}
@@ -803,12 +976,30 @@ export function HistoryMapApp({ bundle }: Props) {
               axisButtons={axisButtons}
               axisView={axisView}
               onAxis={onAxis}
+              examTierFilter={examTierFilter}
+              onExamTierFilter={setExamTierFilter}
+              showExamTierFilter={examTierAvailable}
             />
             <RegionLegend items={regionLegend} />
           </MobileFilterPanel>
         </div>
         <aside className="hm-tl" ref={tlRef}>
-          {timeline.length ? timeline : <div className="hm-mut">この条件の出来事はありません。</div>}
+          <HistoryMapViewToggle mode={mapViewMode} onMode={selectMapViewMode} themesAvailable={themesAvailable} />
+          {mapViewMode === "theme" && themesAvailable ? (
+            <ThemeTrailPanel
+              themes={themeTrails!.themes}
+              themeId={activeTheme?.id ?? themeId}
+              onThemeId={selectThemeId}
+              steps={themeSteps}
+              stepIndex={Math.min(themeStepIndex, Math.max(0, themeSteps.length - 1))}
+              onStepIndex={setThemeStepIndex}
+              onPickStep={pickThemeStep}
+            />
+          ) : timeline.length ? (
+            timeline
+          ) : (
+            <div className="hm-mut">この条件の出来事はありません。</div>
+          )}
         </aside>
       </div>
       <MobileTabBar tab={mobileTab} onTab={selectMobileTab} />
@@ -903,6 +1094,7 @@ function TimelineItem(props: {
         quizRevealed={revealed}
         onOpenQuiz={onOpenQuiz}
       />
+      <ExamTierMark event={e} />
       <span className="hm-tg" style={{ background: col }}>
         {axLabel ?? taxonomyLabelFallback(e.axis)}
       </span>

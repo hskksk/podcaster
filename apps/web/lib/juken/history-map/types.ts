@@ -1,6 +1,11 @@
 export type HistoryAxis = "s" | "w" | "r" | "c" | "e";
 
+export type ExamTier = "standard" | "advanced";
+
 export type HistoryEvent = {
+  /** Stable id from knowledges `events.json` (kebab-case). */
+  id?: string;
+  examTier?: ExamTier;
   year: number;
   level: 1 | 2 | 3;
   axis: HistoryAxis;
@@ -135,6 +140,24 @@ export type MapBoundaries = {
   regionFills: RegionFillCell[];
 };
 
+export type ThemeTrailStep = {
+  eventId: string;
+  label?: string;
+  note: string;
+};
+
+export type HistoryTheme = {
+  id: string;
+  title: string;
+  summary: string;
+  steps: ThemeTrailStep[];
+};
+
+export type HistoryThemeTrails = {
+  version: 1;
+  themes: HistoryTheme[];
+};
+
 export type HistoryMapBundle = {
   meta: HistoryMapMeta;
   events: HistoryEvent[];
@@ -147,4 +170,5 @@ export type HistoryMapBundle = {
   figures: Record<string, HistoryFigure>;
   notation: NotationNote[];
   confusions: ConfusionPair[];
+  themeTrails: HistoryThemeTrails | null;
 };

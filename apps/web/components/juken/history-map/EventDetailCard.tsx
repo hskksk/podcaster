@@ -3,6 +3,7 @@ import type { ConfusionIndex } from "../../../lib/juken/history-map/confusions";
 import type { NotationIndex } from "../../../lib/juken/history-map/notation";
 import type { QuizField } from "../../../lib/juken/history-map/quiz";
 import type { HistoryAxis, HistoryEvent, HistoryMapBundle } from "../../../lib/juken/history-map/types";
+import { ExamTierMark } from "./ExamTierMark";
 import { ConfusionMark, ConfusionNotes } from "./ConfusionNotes";
 import { FigurePortrait, FigureRichText } from "./FigureRichText";
 import { NotationMark, NotationNotes } from "./NotationNotes";
@@ -85,6 +86,7 @@ export function EventDetailCard(props: {
               quizRevealed={revealed}
               onOpenQuiz={onOpenQuiz}
             />
+            <ExamTierMark event={current} />
             {allNotes.length ? <NotationMark /> : null}
             {allConfusions.length ? <ConfusionMark /> : null}
           </b>
