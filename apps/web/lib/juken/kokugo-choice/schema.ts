@@ -59,6 +59,14 @@ export const MODE_LABELS: Record<DrillMode, string> = {
   excerpt: "抜粋",
 };
 
+/**
+ * level 3・mode=generate の自作本文の字数上限（傍線 ** を除いたプレーンテキスト）。
+ * 目安 350〜450 字・短すぎる場合の警告は knowledges 側のみ（既存セットを壊さない）。
+ * 閾値の正本: knowledges `.agents/skills/kokugo-choice-drill/scripts/kokugo_drill_config.py`
+ * の `LEVEL3_GENERATE_PASSAGE_HARD_MAX`（workflow 文書上は同 skill 配下の `scripts/`）。
+ */
+export const LEVEL3_GENERATE_PASSAGE_HARD_MAX = 600;
+
 export type ChoiceAnalysis = {
   correct: boolean;
   errorType: ErrorType | null;
@@ -241,9 +249,17 @@ export function lintQuestion(question: DrillQuestion): { errors: string[]; warni
 
   const length = plainLength(question.passage);
   if (question.mode === "generate") {
-    const [min, max] = question.genre === "説明文" ? [150, 250] : [200, 300];
-    if (length < min || length > max) {
-      errors.push(`本文が ${length} 字（${question.genre}は ${min}〜${max} 字）`);
+    if (question.level === 3) {
+      if (length > LEVEL3_GENERATE_PASSAGE_HARD_MAX) {
+        errors.push(
+          `本文が ${length} 字（level 3・generate は ${LEVEL3_GENERATE_PASSAGE_HARD_MAX} 字以下）`,
+        );
+      }
+    } else {
+      const [min, max] = question.genre === "説明文" ? [150, 250] : [200, 300];
+      if (length < min || length > max) {
+        errors.push(`本文が ${length} 字（${question.genre}は ${min}〜${max} 字）`);
+      }
     }
     if (question.source !== "自作") errors.push("mode=generate の source は「自作」");
   } else if (question.source === "自作") {
