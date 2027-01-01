@@ -4,6 +4,7 @@ import yaml from "js-yaml";
 import { historyMapGeoPath, historyMapRenderPath, historyMapTopologyPath, jukenDir } from "../../../scripts/lib/content-paths";
 import { parseConfusions } from "../lib/juken/history-map/confusions";
 import { parseNotation } from "../lib/juken/history-map/notation";
+import { buildEventById, parseThemeTrails } from "../lib/juken/history-map/theme-trails";
 
 const root = path.join(jukenDir(), "history-map");
 const metaPath = path.join(root, "meta.yml");
@@ -33,7 +34,13 @@ const meta = yaml.load(fs.readFileSync(metaPath, "utf8")) as {
   yearStops?: number[];
   defaultYear?: number;
 };
-const events = JSON.parse(fs.readFileSync(eventsPath, "utf8")) as { year: number; axis: string; title: string }[];
+const events = JSON.parse(fs.readFileSync(eventsPath, "utf8")) as {
+  year: number;
+  axis: string;
+  title: string;
+  id?: string;
+  examTier?: string;
+}[];
 const wars = JSON.parse(fs.readFileSync(warsPath, "utf8")) as Record<string, unknown>;
 
 let errors = 0;
@@ -75,6 +82,29 @@ if (fs.existsSync(figuresPath)) {
 }
 
 const eventTitles = events.map((e) => e.title);
+const eventById = buildEventById(events as import("../lib/juken/history-map/types").HistoryEvent[]);
+const eventIds = events.map((e) => e.id).filter((id): id is string => typeof id === "string");
+if (eventIds.length) {
+  const seen = new Set<string>();
+  for (const id of eventIds) {
+    if (seen.has(id)) {
+      console.error(`juken-history-map-check: duplicate event id: ${id}`);
+      errors++;
+    }
+    seen.add(id);
+  }
+  console.log(`juken-history-map-check: event ids ${eventIds.length}`);
+}
+
+const themeTrailsPath = path.join(root, "theme-trails.json");
+if (fs.existsSync(themeTrailsPath)) {
+  const { doc, errors: themeErrors } = parseThemeTrails(JSON.parse(fs.readFileSync(themeTrailsPath, "utf8")), eventById);
+  for (const message of themeErrors) {
+    console.error(`juken-history-map-check: theme-trails ${message}`);
+    errors++;
+  }
+  if (doc) console.log(`juken-history-map-check: theme-trails ${doc.themes.length} themes`);
+}
 
 const confusionsPath = path.join(root, "confusions.json");
 if (fs.existsSync(confusionsPath)) {
